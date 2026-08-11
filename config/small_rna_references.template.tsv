@@ -1,0 +1,6 @@
+reference_id	fasta_path
+vector	/path/to/vector.fasta
+vatpase	/path/to/vatpase.fasta
+cholesterol_pathway	/path/to/cholesterol_pathway.fasta
+cholesterol_chitinase	/path/to/cholesterol_chitinase.fasta
+

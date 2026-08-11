@@ -1,0 +1,3752 @@
+#================================
+# psyllid genomes
+#================================
+
+#1. quality assessment of genomes using busco
+
+
+#!/bin/bash
+#SBATCH --job-name=busco
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=7-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource
+
+/path/to/resource --in Diaci_v3.0.ref.fa --out genome_busco --mode geno -l hemiptera &&
+
+/path/to/resource --in Dcitri_transcriptome.fasta --out transcriptome_busco --mode tran -l hemiptera &&
+
+
+cd /path/to/resource
+
+/path/to/resource --in central.psyllid.fa --out central_busco --mode geno -l hemiptera &&
+
+/path/to/resource --in western.psyllid.fa --out western_busco --mode geno -l hemiptera &&
+
+/path/to/resource --in yuma.psyllid.fa --out yuma_busco --mode geno -l hemiptera &&
+
+/path/to/resource --in Potato_psyllid_PGA_assembly.fasta --out nw_busco --mode geno -l hemiptera &&
+
+
+
+cd /path/to/resource
+
+/path/to/resource --in central.wolbachia.fa --out central_rickettsiales_busco --mode geno -l rickettsiales &&
+
+/path/to/resource --in central.wolbachia.fa --out central_alphaproteobacteria_busco --mode geno -l alphaproteobacteria &&
+
+/path/to/resource --in western.wolbachia.fa --out western_rickettsiales_busco --mode geno -l rickettsiales &&
+
+/path/to/resource --in western.wolbachia.fa --out western_alphaproteobacteria_busco --mode geno -l alphaproteobacteria &&
+
+/path/to/resource --in yuma.wolbachia.fa --out yuma_rickettsiales_busco --mode geno -l rickettsiales &&
+
+/path/to/resource --in yuma.wolbachia.fa --out yuma_alphaproteobacteria_busco --mode geno -l alphaproteobacteria
+
+
+
+
+
+# copy files to summarize:
+
+cp c/Diaphorina_citri/genome_busco/short_summary*.txt ./psyllid_summaries/
+cp /path/to/resource ./psyllid_summaries/
+cp /path/to/resource ./psyllid_summaries/
+cp /path/to/resource ./psyllid_summaries/
+cp /path/to/resource ./psyllid_summaries/
+
+#copy script file to working directory
+cp /path/to/resource ./
+
+#run command line to generate summary graph
+python3 generate_plot.py -wd psyllid_summaries
+
+
+
+
+ragtag.py correct Diaci_v3_ref.fa central_psyllid.fa -w
+
+/path/to/resource correct Diaci_v3_ref.fa central_psyllid.fa -u -w
+
+#!/bin/bash
+#SBATCH --job-name=scaffold
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=1-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+module load blast
+module load minimap2
+module load python/3.9
+
+cd /path/to/resource
+
+/path/to/resource scaffold Diaci_v3_ref.fa ragtag.correct.fasta -u -w -o scaffolds
+
+
+/path/to/resource
+
+
+/path/to/resource scaffold Diaci_v3.0.ref.fa ragtag.correct.fasta -u -w -o scaffolds
+
+
+
+
+#!/bin/bash
+#SBATCH --job-name=scaffolding
+#SBATCH --ntasks=80
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=1-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+cd /path/to/resource
+
+export PATH=$PATH:/path/to/resource
+
+ragtag.py scaffold nwpsyllid.fasta correct_altered.fasta -u -w -o scaffolds
+
+
+
+
+#!/bin/bash
+#SBATCH --job-name=busco
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=1-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource
+
+export PATH=$PATH:/path/to/resource
+/path/to/resource --in ragtag.scaffold.fasta --out genome_busco --mode geno -l hemiptera
+
+
+
+
+#===========
+# missing genes overlap in venn diagram
+#===========
+
+# from https://www.r-bloggers.com/2020/08/comparing-data-sets-with-venn-diagrams/
+# for up to 5 groups
+
+library("VennDiagram")
+
+
+counts <- read.csv(file="missing_genes.csv", header=TRUE)
+
+
+
+#Define sets for diagram
+SET1 <- counts$Baltrus_Central_2023
+SET2 <- counts$Baltrus_Central_2022
+SET3 <- counts$ASU_Central
+SET4 <- counts$Baltrus_Western_2022
+SET5 <- counts$ASU_Western
+SET6 <- counts$Baltrus_Yuma_2022
+SET7 <- counts$ASU_Yuma
+
+
+
+
+#Replace NAs
+SET1[is.na(SET1)] <- ""
+SET2[is.na(SET2)] <- ""
+SET3[is.na(SET3)] <- ""
+SET4[is.na(SET4)] <- ""
+SET5[is.na(SET4)] <- ""
+SET6[is.na(SET4)] <- ""
+SET7[is.na(SET4)] <- ""
+
+
+
+v2 <- venn.diagram(list(Baltrus_Central_2023=SET1, Baltrus_Central_2022=SET2, ASU_Central=SET3),
+                   fill = c("#2ECC71", "#B03A2E", "#85C1E9"),
+                   alpha = c(0.6, 0.6, 0.6),
+                   filename=NULL)
+tiff("test.tiff", units="in", width=10, height=8, res=100)
+grid.newpage()
+grid.draw(v2)
+dev.off()
+
+
+v2 <- venn.diagram(list(Baltrus_Western_2022=SET4, ASU_Western=SET5),
+                   fill = c("#9370DB", "#F1948A"),
+                   alpha = c(0.6, 0.6),
+                   filename=NULL)
+tiff("western.tiff", units="in", width=10, height=8, res=100)
+grid.newpage()
+grid.draw(v2)
+dev.off()
+
+
+#===========
+# missing genes overlap in Python3 -- better resolution images
+#===========
+
+from matplotlib_venn import venn2, venn2_circles
+from matplotlib_venn import venn3, venn3_circles
+from matplotlib import pyplot as plt
+
+import pandas as pd
+numbers = pd.read_csv("missing_genes.csv", header=0)
+print(numbers)
+
+ser1 = numbers.iloc[:,0]
+ser2 = numbers.iloc[:,1]
+ser3 = numbers.iloc[:,2]
+ser4 = numbers.iloc[:,3]
+ser5 = numbers.iloc[:,4]
+ser6 = numbers.iloc[:,5]
+ser7 = numbers.iloc[:,6]
+
+ser1=ser1.dropna()
+ser2=ser2.dropna()
+ser3=ser3.dropna()
+ser4=ser4.dropna()
+ser5=ser5.dropna()
+ser6=ser6.dropna()
+ser7=ser7.dropna()
+
+ser1=ser1.tolist()
+ser2=ser2.tolist()
+ser3=ser3.tolist()
+ser4=ser4.tolist()
+ser5=ser5.tolist()
+ser6=ser6.tolist()
+ser7=ser7.tolist()
+
+venn3([set(ser1), set(ser2), set(ser3)],set_labels = ('Baltrus_Central_2023', 'Baltrus_Central_2022', 'ASU_Central'))
+matplotlib.pyplot.savefig('central.png', dpi=300)
+plt.clf()
+
+venn2([set(ser4), set(ser5)],set_labels = ('Baltrus_Western_2022', 'ASU_Western'))
+matplotlib.pyplot.savefig('western.png', dpi=300)
+plt.clf()
+
+venn2([set(ser6), set(ser7)],set_labels = ('Baltrus_Yuma_2022', 'ASU_Yuma'))
+matplotlib.pyplot.savefig('yuma.png', dpi=300)
+plt.clf()
+
+
+#SET1 <- counts$Baltrus_Central_2023
+#SET2 <- counts$Baltrus_Central_2022
+#SET3 <- counts$ASU_Central
+#SET4 <- counts$Baltrus_Western_2022
+#SET5 <- counts$ASU_Western
+#SET6 <- counts$Baltrus_Yuma_2022
+#SET7 <- counts$ASU_Yuma
+
+
+#======================
+wolbachia marker gene extraction and tree
+#======================
+
+
+
+#alignment
+
+#!/bin/bash
+#SBATCH --job-name=align
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=200gb
+#SBATCH --time=2:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+module load mafft
+
+cd /path/to/resource
+
+
+mafft --auto --maxiterate 1000000 wolbachia_marker_candidates.fasta > aligned_wolbachia_marker_candidates.fasta
+
+
+
+#tree
+
+#!/bin/bash
+#SBATCH --job-name=bayesian_tree
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=3-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#========================================
+
+cd /path/to/resource
+
+module unload openmpi3 gnu8
+
+module load gnu8 openmpi3 mrbayes
+
+mpirun mb batch.txt
+
+
+
+
+
+
+
+#================================
+psyllid transcriptomes annotation
+#================================
+
+#!/bin/bash
+#SBATCH --job-name=extraction
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=1:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+cd /path/to/resource
+
+
+
+
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}" "${myArray[1]}" "${myArray[8]}" "${myArray[9]}" "${myArray[10]}" "${myArray[11]}" >> space_delimited.tsv; done < GS_blast_hits.txt
+
+while IFS=" " read -r qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore remainder; do
+if [[ $sstart -gt $send ]]
+ then bc <<<"$sstart-$send" >> a.txt
+else
+	  bc <<<"$send-$sstart" >> a.txt
+fi
+done < space_delimited.tsv
+
+
+paste -d',' space_delimited.tsv a.txt > b.txt
+
+paste GS_blast_hits.txt a.txt > b.txt
+
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}" "${myArray[1]}" "${myArray[12]}" "${myArray[8]}" "${myArray[9]}" >> output.txt ; done < b.txt
+
+
+sort output.txt | uniq > unique.txt
+awk -v OFS="\t" '$1=$1' "unique.txt" | sort -k1,1 -k3nr | awk '!seen[$1]++' > almost_there.txt
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}" "${myArray[1]}" "${myArray[2]}" "${myArray[3]}" "${myArray[4]}">> almost_there_there.tsv; done < almost_there.txt
+
+while IFS=" " read -r query subject length sstart send remainder; do
+echo "$query" >> out.txt
+done < almost_there_there.tsv
+
+while IFS= read -r line; do
+echo "$line" > tmp.txt
+/path/to/resource subseq ht_BcGS_ntORFsUnpaired.fasta tmp.txt >> out.fasta
+done < out.txt
+
+#from https://www.mgalland.info/awk-seq-length/
+awk '/^>/ {next; } { seqlen = length($0); print seqlen}' out.fasta > c.txt
+
+
+
+paste -d'\t' almost_there.txt c.txt > d.txt
+
+
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}","${myArray[5]}","${myArray[1]}","${myArray[2]}","${myArray[3]}","${myArray[4]}" >> final.csv ; done < d.txt
+
+
+
+rm a.txt b.txt c.txt d.txt out.fasta *space_delimited.tsv  *there.tsv almost_there.txt out.txt output.txt tmp.txt
+
+
+#!/bin/bash
+#SBATCH --job-name=blast
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=1:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+cd /path/to/resource
+
+/path/to/resource -db swissprot -query ht_BcGS_ntORFsUnpaired.fasta -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" > GS_blast_hits.txt &&
+
+/path/to/resource -db swissprot -query ht_BcAN_ntORFsUnpaired.fasta -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" > AN_blast_hits.txt
+
+
+
+#!/bin/bash
+#SBATCH --job-name=blast_select
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+cd /path/to/resource
+
+/path/to/resource -db swissprot -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" >> select_GS_blast_hits.txt &&
+
+/path/to/resource -db swissprot -query ht_BcAN_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" >> select_AN_blast_hits.txt
+
+/path/to/resource -db swissprot -query Dcitri_transcriptome.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" >> select_Dc_blast_hits.txt
+
+
+#from https://superuser.com/questions/1607589/remove-spaces-from-first-column-of-delimited-file
+awk -F: '{gsub(/ /, "_", $1); print $1 FS $2}' select_Dc_blast_hits.txt > edited_select_Dc_blast_hits.txt
+
+mv edited_select_Dc_blast_hits.txt select_Dc_blast_hits.txt 
+
+# modified blastoutput2gff.sh from https://github.com/raymondkiu/blastoutput2gff:
+
+#!/bin/bash
+if [ $# -lt 1 ] ; then
+    echo ""
+    echo "usage: blastoutput2gff.sh FILENAME"
+    echo "convert blast output (tabular format 6) to gff format"
+    echo ""
+    exit 0
+fi
+
+filear=${@};
+for i in ${filear[@]}
+
+do
+
+awk '{print $1"\tblast\tgene\t"$7"\t"$8"\t.\t.\t.\tID="$2";Name="$13}' $i > $i.gff
+
+done
+
+
+# 
+./modified_blastoutput2gff.sh select_GS_blast_hits.tsv
+
+mv GS_blast_hits.txt.gff GS_blast_hits.gff
+
+
+
+/path/to/resource
+
+/path/to/resource -n hemiptera
+
+/path/to/resource -db swissprot -query ht_BcGS_ntORFsUnpaired.fasta -taxids 953,7524,34019,114185 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" > select_GS_blast_hits.txt
+
+
+
+/path/to/resource -db refseq_rna -query ht_BcGS_ntORFsUnpaired.fasta -taxids 953 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" > select_GS_blast_hits.txt
+
+
+
+/path/to/resource -db swissprot -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle" > select_GS_blast_hits.txt
+
+get_species_taxids.sh -t 3076 > chlorella.txids 
+
+
+taxids: hemiptera, wolbachia, carsonella, liberibacter, viruses
+
+
+
+1. finished swisspro
+2. start refseq_rna
+
+
+
+
+#!/bin/bash
+#SBATCH --job-name=blast_select
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+cd /path/to/resource
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+
+/path/to/resource -db nt -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_GS_blast_hits.txt &&
+
+/path/to/resource -db nt -query ht_BcAN_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_AN_blast_hits.txt &&
+
+/path/to/resource -db nt -query Dcitri_transcriptome.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_Dc_blast_hits.txt &&
+
+
+#!/bin/bash
+#SBATCH --job-name=blast_select
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource && 
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+/path/to/resource -db refseq_rna -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_GS_blast_hits.txt &&
+
+/path/to/resource -db refseq_rna -query ht_BcAN_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_AN_blast_hits.txt &&
+
+/path/to/resource -db refseq_rna -query Dcitri_transcriptome.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_Dc_blast_hits.txt
+
+
+#===========
+
+cd /path/to/resource && 
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+
+/path/to/resource -db cdd_delta -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_GS_blast_hits.txt &&
+
+/path/to/resource -db cdd_delta -query ht_BcAN_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_AN_blast_hits.txt &&
+
+/path/to/resource -db cdd_delta -query Dcitri_transcriptome.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_Dc_blast_hits.txt &&
+
+#===========
+#!/bin/bash
+#SBATCH --job-name=blast_select
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource && 
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+
+/path/to/resource -db nr -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_GS_blast_hits.txt &&
+
+/path/to/resource -db nr -query ht_BcAN_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_AN_blast_hits.txt &&
+
+/path/to/resource -db nr -query Dcitri_transcriptome.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_Dc_blast_hits.txt
+
+
+
+#===========
+#!/bin/bash
+#SBATCH --job-name=blast_select
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource && 
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+
+
+/path/to/resource -db refseq_protein -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_GS_blast_hits.txt &&
+
+/path/to/resource -db refseq_protein -query ht_BcAN_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_AN_blast_hits.txt &&
+
+/path/to/resource -db refseq_protein -query Dcitri_transcriptome.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_Dc_blast_hits.txt
+
+
+
+
+#*******************
+
+#!/bin/bash
+#SBATCH --job-name=blast_select
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+cd /path/to/resource && 
+
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+cp /path/to/resource ./ &&
+
+/path/to/resource -db ref_euk_rep_genomes -query ht_BcGS_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_GS_blast_hits.txt &&
+
+/path/to/resource -db ref_euk_rep_genomes -query ht_BcAN_ntORFsUnpaired.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_AN_blast_hits.txt &&
+
+/path/to/resource -db ref_euk_rep_genomes -query Dcitri_transcriptome.fasta -taxidlist list.txids -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > select_Dc_blast_hits.txt
+
+
+
+
+#!/bin/bash
+#SBATCH --job-name=paperwork2
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=8:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource
+
+
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}" "${myArray[1]}" "${myArray[2]}" "${myArray[3]}" "${myArray[4]}" "${myArray[5]}" "${myArray[6]}" "${myArray[7]}" "${myArray[8]}" "${myArray[9]}" "${myArray[10]}" "${myArray[11]}" >> a.tsv; done < AN_blast_hits.txt &&
+
+
+while IFS=$'\t' read -r -a myArray; do echo " ${myArray[12]}"; done < AN_blast_hits.txt | sed -e 's/\s\+/_/g' >> b.tsv &&
+
+paste -d'\t' a.tsv b.tsv > AN_blast_hits.tsv &&
+
+rm a.tsv b.tsv &&
+
+
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}" "${myArray[1]}" "${myArray[2]}" "${myArray[3]}" "${myArray[4]}" "${myArray[5]}" "${myArray[6]}" "${myArray[7]}" "${myArray[8]}" "${myArray[9]}" "${myArray[10]}" "${myArray[11]}" >> a.tsv; done < GS_blast_hits.txt &&
+
+
+while IFS=$'\t' read -r -a myArray; do echo " ${myArray[12]}"; done < GS_blast_hits.txt | sed -e 's/\s\+/_/g' >> b.tsv &&
+
+paste -d'\t' a.tsv b.tsv > GS_blast_hits.tsv &&
+
+rm a.tsv b.tsv 
+
+
+
+
+
+# modified blastoutput2gff.sh from https://github.com/raymondkiu/blastoutput2gff:
+
+#!/bin/bash
+if [ $# -lt 1 ] ; then
+    echo ""
+    echo "usage: blastoutput2gff.sh FILENAME"
+    echo "convert blast output (tabular format 6) to gff format"
+    echo ""
+    exit 0
+fi
+
+filear=${@};
+for i in ${filear[@]}
+
+do
+
+awk '{print $1"\tblastx\tcdd\t"$7"\t"$8"\t.\t.\t.\tID="$2";Name="$13}' $i > $i.gff
+
+done
+
+ 
+./modified_blastoutput2gff.sh Baltrus_lab_wolbachia_blast_hits.tsv
+
+mv Baltrus_lab_wolbachia_blast_hits.tsv.gff Baltrus_lab_wolbachia.gff
+
+rm Baltrus_lab_wolbachia_blast_hits.tsv
+
+
+
+
+
+#!/bin/bash
+#SBATCH --job-name=blast_cdd
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+cd /path/to/resource && 
+
+
+/path/to/resource -db cdd_delta -query central.wolbachia.fa -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle qframe"  > central_wolbachia_blast_hits.txt &&
+
+/path/to/resource -db cdd_delta -query western.wolbachia.fa -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle qframe"  > western_wolbachia_blast_hits.txt &&
+
+/path/to/resource -db cdd_delta -query yuma.wolbachia.fa -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle qframe"  > yuma_wolbachia_blast_hits.txt &&
+
+/path/to/resource -db cdd_delta -query Baltrus_lab_wolbachia.fasta -num_threads 8 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle qframe"  > Baltrus_lab_wolbachia_blast_hits.txt
+
+
+
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}" "${myArray[1]}" "${myArray[2]}" "${myArray[3]}" "${myArray[4]}" "${myArray[5]}" "${myArray[6]}" "${myArray[7]}" "${myArray[8]}" "${myArray[9]}" "${myArray[10]}" "${myArray[11]}" >> a.tsv; done < Baltrus_lab_wolbachia_blast_hits.txt &&
+
+
+while IFS=$'\t' read -r -a myArray; do echo " ${myArray[12]}"; done < Baltrus_lab_wolbachia_blast_hits.txt | sed -e 's/\s\+/_/g' >> b.tsv &&
+
+paste -d'\t' a.tsv b.tsv > Baltrus_lab_wolbachia_blast_hits.tsv &&
+
+rm a.tsv b.tsv 
+
+
+#==========================
+# Wolbachia busco
+#==========================
+
+#!/bin/bash
+#SBATCH --job-name=busco
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=1-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource
+
+
+cd /path/to/resource
+
+busco --in central.wolbachia.fa --out central_wolbachia_busco --mode geno -l rickettsiales &&
+
+busco --in western.wolbachia.fa --out western_wolbachia_busco --mode geno -l rickettsiales &&
+
+busco --in yuma.wolbachia.fa --out yuma_wolbachia_busco --mode geno -l rickettsiales &&
+
+
+#================================
+analytics on psyllid transcriptomes annotation
+#================================
+
+rm *.txt *.csv
+
+#get_transcriptome_name.py:
+file_name = input("Enter transcriptome name:")
+print(file_name)
+
+python3 get_transcriptome_name.py > first_input.txt
+
+#1 number of transcripts=
+grep -c ">" ht_BcGS_ntORFsUnpaired.fasta > numbers1.txt
+
+#2 number of annotated trinscripts= use python3 transcript_names.py >transcript_names.txt with the code below
+#a extract the first column (i.e. the transcript names) in the annotation file using python
+import pandas as pd
+file_name = input("Enter annotation file name:") 
+file_name
+import shutil
+shutil.copyfile(file_name, 'input.csv')
+annotation = pd.read_csv("input.csv",sep='\t',names=['qseqid','sseqid','pident','length','mismatch','gapopen','qstart','qend','sstart','send','evalue','bitscore','stitle'])
+annotation_df = pd.DataFrame(annotation)
+print(annotation_df.to_string(columns=['qseqid'],index=False,header=False))
+
+python3 transcript_names.py >transcript_names.txt
+
+#b sort and get only unique (i.e. non-repeating) transcript names:
+sort transcript_names.txt | uniq > unique_transcript_names.txt
+
+cat unique_transcript_names.txt | wc -l > numbersx.txt
+
+#midpoint.py
+import pandas as pd
+numbers = pd.read_csv("numbersx.txt", names=['number'])
+numbers_df = pd.DataFrame(numbers)
+print(numbers_df.to_string(columns=['number'],index=False,header=False))
+
+python3 midpoint.py > numbers2.txt
+
+paste -d',' numbers1.txt numbers2.txt > numbers.txt
+
+import pandas as pd
+transcript_numbers = pd.read_csv("numbers.txt", names=['transcript','annotation'])
+transcript_numbers_df = pd.DataFrame(transcript_numbers)
+print(transcript_numbers_df.loc[:, 'annotation']/transcript_numbers_df.loc[:, 'transcript']*100)
+
+python3 midpoint1.py > numbers3.txt
+
+import pandas as pd
+numbers = pd.read_csv("numbers3.txt",sep=' ',nrows=1, names=['empty','percent_annotated_transcripts'])
+numbers_df = pd.DataFrame(numbers)
+print(numbers_df.to_string(columns=['percent_annotated_transcripts'],index=False))
+
+python3 end.py > result.txt
+
+
+cat result.txt
+
+
+
+#========== the following is a bash script that combines the above:
+#! /bin/bash
+
+echo "Enter transcriptome file name:"
+#1 number of transcripts=
+python3 get_transcriptome_name.py > first_input.txt
+
+while IFS= read -r line; do
+grep -c ">" $line > numbers1.txt
+done < first_input.txt
+
+echo "Enter annotation file name:"
+python3 transcript_names.py >transcript_names.txt
+
+#b sort and get only unique (i.e. non-repeating) transcript names:
+sort transcript_names.txt | uniq > unique_transcript_names.txt
+
+cat unique_transcript_names.txt | wc -l > numbersx.txt
+
+python3 midpoint.py > numbers2.txt
+
+paste -d',' numbers1.txt numbers2.txt > numbers.txt
+
+python3 midpoint1.py > numbers3.txt
+
+python3 end.py > result.txt
+
+echo -e "\n"
+echo "Output:"
+cat result.txt
+echo -e "\n"
+
+rm *.txt *.csv
+
+
+
+
+#=================
+# annotations using hemiptera, virus, bacteria taxids
+#=================
+
+
+/path/to/resource -n hemiptera = Taxid : 7524 
+/path/to/resource -n viruses = Taxid : 10239
+/path/to/resource -n = Taxid : 2
+
+ 
+
+/path/to/resource -t 7524 > list.txids
+/path/to/resource -t 10239 >> list.txids
+/path/to/resource -t 2 >> list.txids
+
+
+#!/bin/bash
+#SBATCH --job-name=ACP_nt
+#SBATCH --ntasks=40
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=7-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+module load blast
+
+cd /path/to/resource
+
+blastn -db ./nt -query ./Dcitri_transcriptome.fasta -taxidlist ./list.txids -num_threads 16 -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore stitle"  > ACP_blast_hits.txt
+
+
+
+#============
+# Liberibacter
+#============
+
+makeblastdb -in liberibacter.fasta -dbtype nucl -parse_seqids
+
+
+blastn -subject liberibacter.fasta -query assembly.fasta -max_hsps 1 -outfmt "6 qseqid sseqid pident length" > blast_hits.txt
+
+
+
+while IFS=$'\t' read -r -a myArray; do echo "${myArray[0]}" >> hits.txt; done < blast_hits.txt
+
+while IFS= read -r line; do
+faa=${line}.fasta
+wookie=$(awk '/^>/{if (l!=""); l=0; next}{l+=length($0)}END{print l}' $faa)
+echo $wookie >> lengths.txt
+done < hits.txt
+
+paste -d'\t' blast_hits.txt lengths.txt
+
+
+
+
+###########################
+#######ACP siRNA - <COLLABORATOR>
+###########################
+
+########
+#rename
+#########
+
+ls *fastq.gz > list
+while IFS= read -r line; do
+file=$(echo "$line")
+number=$(echo "$line" | sed 's/\_/\t/g' | awk '{print $1}')
+while IFS=$'\t' read -r -a myArray; do
+if [[ $number == "${myArray[0]}" ]]; then
+	cp $file ./rename/${myArray[1]}.fastq.gz
+fi
+done < names
+done < list
+
+
+
+#!/bin/bash
+#SBATCH --job-name=psyllid
+#SBATCH --ntasks=80
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource
+
+ls *fastq.gz > list
+mkdir ./analyses
+while IFS= read -r line; do
+gunzip $line
+awk 'BEGIN {OFS = "\n"} {header = $0 ; getline seq ; if (length(seq) >= 15 && length(seq) <= 32) {print header, seq}}' \
+< ${line.fastq%.gz} > ./analyses/${line%.gz}
+gzip ${line%.gz}
+gzip ./analyses/${line%.gz}
+echo "Completed $line"
+done < list
+
+cp *.py *.R *.fasta ./analyses/
+cd ./analyses
+mkdir ./heatmaps
+
+module load bowtie samtools
+
+###index references
+bowtie-build vector.fasta vector
+bowtie-build vatpase.fasta vatpase
+bowtie-build cholesterol.fasta cholesterol
+bowtie-build chol-chit.fasta cholesterol_chitinase
+
+
+ls *fastq.gz > list
+####map
+while IFS= read -r line; do
+name=$(echo "${line%.fastq.gz}")
+cp $line ./temp.fastq.gz
+#vector
+bowtie -q -p 80 -a -m50 --no-unal -x vector temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > ${name}_against_vector.bam
+samtools index -@ 80 ${name}_against_vector.bam
+#vatpase
+bowtie -q -p 80 -a -m50 --no-unal -x vatpase temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > ${name}_against_vatpase.bam
+samtools index -@ 80 ${name}_against_vatpase.bam
+#cholesterol
+bowtie -q -p 80 -a -m50 --no-unal -x cholesterol temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > ${name}_against_cholesterol.bam
+samtools index -@ 80 ${name}_against_cholesterol.bam
+#cholesterol_chitinase
+bowtie -q -p 80 -a -m50 --no-unal -x cholesterol_chitinase temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > ${name}_against_cholchit.bam
+samtools index -@ 80 ${name}_against_cholchit.bam
+rm temp.fastq.gz
+done < list
+rm list
+
+
+
+#################
+#matrices for heatmaps
+################
+
+eval "$(conda shell.bash hook)"
+conda activate py27
+
+for i in $(ls *.bam)
+do
+
+### 15 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 15 --maxtarget 15 --overlap 13 --output siRNA-A15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 16 --maxtarget 16 --overlap 13 --output siRNA-B15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 17 --maxtarget 17 --overlap 13 --output siRNA-C15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 18 --maxtarget 18 --overlap 13 --output siRNA-D15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 19 --maxtarget 19 --overlap 13 --output siRNA-E15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 20 --maxtarget 20 --overlap 13 --output siRNA-F15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 21 --maxtarget 21 --overlap 13 --output siRNA-G15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 22 --maxtarget 22 --overlap 13 --output siRNA-H15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 23 --maxtarget 23 --overlap 13 --output siRNA-I15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 24 --maxtarget 24 --overlap 13 --output siRNA-J15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 25 --maxtarget 25 --overlap 13 --output siRNA-K15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 26 --maxtarget 26 --overlap 13 --output siRNA-L15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 27 --maxtarget 27 --overlap 13 --output siRNA-M15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 28 --maxtarget 28 --overlap 13 --output siRNA-N15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 29 --maxtarget 29 --overlap 13 --output siRNA-O15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 30 --maxtarget 30 --overlap 13 --output siRNA-P15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 32 --maxtarget 32 --overlap 13 --output siRNA-Q15.fasta
+
+grep '>' siRNA-A15.fasta | wc -l > A15.txt
+grep '>' siRNA-B15.fasta | wc -l > B15.txt
+grep '>' siRNA-C15.fasta | wc -l > C15.txt
+grep '>' siRNA-D15.fasta | wc -l > D15.txt
+grep '>' siRNA-E15.fasta | wc -l > E15.txt
+grep '>' siRNA-F15.fasta | wc -l > F15.txt
+grep '>' siRNA-G15.fasta | wc -l > G15.txt
+grep '>' siRNA-H15.fasta | wc -l > H15.txt
+grep '>' siRNA-I15.fasta | wc -l > I15.txt
+grep '>' siRNA-J15.fasta | wc -l > J15.txt
+grep '>' siRNA-K15.fasta | wc -l > K15.txt
+grep '>' siRNA-L15.fasta | wc -l > L15.txt
+grep '>' siRNA-M15.fasta | wc -l > M15.txt
+grep '>' siRNA-N15.fasta | wc -l > N15.txt
+grep '>' siRNA-O15.fasta | wc -l > O15.txt
+grep '>' siRNA-P15.fasta | wc -l > P15.txt
+grep '>' siRNA-Q15.fasta | wc -l > Q15.txt
+
+paste A15.txt B15.txt C15.txt D15.txt E15.txt F15.txt G15.txt H15.txt I15.txt J15.txt \
+K15.txt L15.txt M15.txt N15.txt O15.txt P15.txt Q15.txt > all15sizes.txt
+rm siRNA* && rm *15.txt
+
+### 16 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 15 --maxtarget 15 --overlap 14 --output siRNA-A16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 16 --maxtarget 16 --overlap 14 --output siRNA-B16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 17 --maxtarget 17 --overlap 14 --output siRNA-C16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 18 --maxtarget 18 --overlap 14 --output siRNA-D16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 19 --maxtarget 19 --overlap 14 --output siRNA-E16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 20 --maxtarget 20 --overlap 14 --output siRNA-F16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 21 --maxtarget 21 --overlap 14 --output siRNA-G16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 22 --maxtarget 22 --overlap 14 --output siRNA-H16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 23 --maxtarget 23 --overlap 14 --output siRNA-I16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 24 --maxtarget 24 --overlap 14 --output siRNA-J16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 25 --maxtarget 25 --overlap 14 --output siRNA-K16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 26 --maxtarget 26 --overlap 14 --output siRNA-L16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 27 --maxtarget 27 --overlap 14 --output siRNA-M16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 28 --maxtarget 28 --overlap 14 --output siRNA-N16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 29 --maxtarget 29 --overlap 14 --output siRNA-O16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 30 --maxtarget 30 --overlap 14 --output siRNA-P16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 32 --maxtarget 32 --overlap 14 --output siRNA-Q16.fasta
+
+grep '>' siRNA-A16.fasta | wc -l > A16.txt
+grep '>' siRNA-B16.fasta | wc -l > B16.txt
+grep '>' siRNA-C16.fasta | wc -l > C16.txt
+grep '>' siRNA-D16.fasta | wc -l > D16.txt
+grep '>' siRNA-E16.fasta | wc -l > E16.txt
+grep '>' siRNA-F16.fasta | wc -l > F16.txt
+grep '>' siRNA-G16.fasta | wc -l > G16.txt
+grep '>' siRNA-H16.fasta | wc -l > H16.txt
+grep '>' siRNA-I16.fasta | wc -l > I16.txt
+grep '>' siRNA-J16.fasta | wc -l > J16.txt
+grep '>' siRNA-K16.fasta | wc -l > K16.txt
+grep '>' siRNA-L16.fasta | wc -l > L16.txt
+grep '>' siRNA-M16.fasta | wc -l > M16.txt
+grep '>' siRNA-N16.fasta | wc -l > N16.txt
+grep '>' siRNA-O16.fasta | wc -l > O16.txt
+grep '>' siRNA-P16.fasta | wc -l > P16.txt
+grep '>' siRNA-Q16.fasta | wc -l > Q16.txt
+
+paste A16.txt B16.txt C16.txt D16.txt E16.txt F16.txt G16.txt H16.txt I16.txt J16.txt \
+K16.txt L16.txt M16.txt N16.txt O16.txt P16.txt Q16.txt > all16sizes.txt
+rm siRNA* && rm *16.txt
+
+### 17 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 16 --maxtarget 16 --overlap 15 --output siRNA-B17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 17 --maxtarget 17 --overlap 15 --output siRNA-C17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 18 --maxtarget 18 --overlap 15 --output siRNA-D17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 19 --maxtarget 19 --overlap 15 --output siRNA-E17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 20 --maxtarget 20 --overlap 15 --output siRNA-F17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 21 --maxtarget 21 --overlap 15 --output siRNA-G17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 22 --maxtarget 22 --overlap 15 --output siRNA-H17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 23 --maxtarget 23 --overlap 15 --output siRNA-I17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 24 --maxtarget 24 --overlap 15 --output siRNA-J17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 25 --maxtarget 25 --overlap 15 --output siRNA-K17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 26 --maxtarget 26 --overlap 15 --output siRNA-L17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 27 --maxtarget 27 --overlap 15 --output siRNA-M17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 28 --maxtarget 28 --overlap 15 --output siRNA-N17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 29 --maxtarget 29 --overlap 15 --output siRNA-O17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 30 --maxtarget 30 --overlap 15 --output siRNA-P17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 32 --maxtarget 32 --overlap 15 --output siRNA-Q17.fasta
+
+grep '>' siRNA-A17.fasta | wc -l > A17.txt
+grep '>' siRNA-B17.fasta | wc -l > B17.txt
+grep '>' siRNA-C17.fasta | wc -l > C17.txt
+grep '>' siRNA-D17.fasta | wc -l > D17.txt
+grep '>' siRNA-E17.fasta | wc -l > E17.txt
+grep '>' siRNA-F17.fasta | wc -l > F17.txt
+grep '>' siRNA-G17.fasta | wc -l > G17.txt
+grep '>' siRNA-H17.fasta | wc -l > H17.txt
+grep '>' siRNA-I17.fasta | wc -l > I17.txt
+grep '>' siRNA-J17.fasta | wc -l > J17.txt
+grep '>' siRNA-K17.fasta | wc -l > K17.txt
+grep '>' siRNA-L17.fasta | wc -l > L17.txt
+grep '>' siRNA-M17.fasta | wc -l > M17.txt
+grep '>' siRNA-N17.fasta | wc -l > N17.txt
+grep '>' siRNA-O17.fasta | wc -l > O17.txt
+grep '>' siRNA-P17.fasta | wc -l > P17.txt
+grep '>' siRNA-Q17.fasta | wc -l > Q17.txt
+
+paste A17.txt B17.txt C17.txt D17.txt E17.txt F17.txt G17.txt H17.txt I17.txt J17.txt \
+K17.txt L17.txt M17.txt N17.txt O17.txt P17.txt Q17.txt > all17sizes.txt
+rm siRNA* && rm *17.txt
+
+### 18 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 17 --maxtarget 17 --overlap 16 --output siRNA-C18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 18 --maxtarget 18 --overlap 16 --output siRNA-D18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 19 --maxtarget 19 --overlap 16 --output siRNA-E18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 20 --maxtarget 20 --overlap 16 --output siRNA-F18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 21 --maxtarget 21 --overlap 16 --output siRNA-G18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 22 --maxtarget 22 --overlap 16 --output siRNA-H18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 23 --maxtarget 23 --overlap 16 --output siRNA-I18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 24 --maxtarget 24 --overlap 16 --output siRNA-J18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 25 --maxtarget 25 --overlap 16 --output siRNA-K18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 26 --maxtarget 26 --overlap 16 --output siRNA-L18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 27 --maxtarget 27 --overlap 16 --output siRNA-M18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 28 --maxtarget 28 --overlap 16 --output siRNA-N18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 29 --maxtarget 29 --overlap 16 --output siRNA-O18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 30 --maxtarget 30 --overlap 16 --output siRNA-P18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 32 --maxtarget 32 --overlap 16 --output siRNA-Q18.fasta
+
+grep '>' siRNA-A18.fasta | wc -l > A18.txt
+grep '>' siRNA-B18.fasta | wc -l > B18.txt
+grep '>' siRNA-C18.fasta | wc -l > C18.txt
+grep '>' siRNA-D18.fasta | wc -l > D18.txt
+grep '>' siRNA-E18.fasta | wc -l > E18.txt
+grep '>' siRNA-F18.fasta | wc -l > F18.txt
+grep '>' siRNA-G18.fasta | wc -l > G18.txt
+grep '>' siRNA-H18.fasta | wc -l > H18.txt
+grep '>' siRNA-I18.fasta | wc -l > I18.txt
+grep '>' siRNA-J18.fasta | wc -l > J18.txt
+grep '>' siRNA-K18.fasta | wc -l > K18.txt
+grep '>' siRNA-L18.fasta | wc -l > L18.txt
+grep '>' siRNA-M18.fasta | wc -l > M18.txt
+grep '>' siRNA-N18.fasta | wc -l > N18.txt
+grep '>' siRNA-O18.fasta | wc -l > O18.txt
+grep '>' siRNA-P18.fasta | wc -l > P18.txt
+grep '>' siRNA-Q18.fasta | wc -l > Q18.txt
+
+paste A18.txt B18.txt C18.txt D18.txt E18.txt F18.txt G18.txt H18.txt I18.txt J18.txt \
+K18.txt L18.txt M18.txt N18.txt O18.txt P18.txt Q18.txt > all18sizes.txt
+rm siRNA* && rm *18.txt
+
+### 19 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 18 --maxtarget 18 --overlap 17 --output siRNA-D19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 19 --maxtarget 19 --overlap 17 --output siRNA-E19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 20 --maxtarget 20 --overlap 17 --output siRNA-F19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 21 --maxtarget 21 --overlap 17 --output siRNA-G19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 22 --maxtarget 22 --overlap 17 --output siRNA-H19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 23 --maxtarget 23 --overlap 17 --output siRNA-I19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 24 --maxtarget 24 --overlap 17 --output siRNA-J19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 25 --maxtarget 25 --overlap 17 --output siRNA-K19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 26 --maxtarget 26 --overlap 17 --output siRNA-L19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 27 --maxtarget 27 --overlap 17 --output siRNA-M19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 28 --maxtarget 28 --overlap 17 --output siRNA-N19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 29 --maxtarget 29 --overlap 17 --output siRNA-O19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 30 --maxtarget 30 --overlap 17 --output siRNA-P19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 32 --maxtarget 32 --overlap 17 --output siRNA-Q19.fasta
+
+grep '>' siRNA-A19.fasta | wc -l > A19.txt
+grep '>' siRNA-B19.fasta | wc -l > B19.txt
+grep '>' siRNA-C19.fasta | wc -l > C19.txt
+grep '>' siRNA-D19.fasta | wc -l > D19.txt
+grep '>' siRNA-E19.fasta | wc -l > E19.txt
+grep '>' siRNA-F19.fasta | wc -l > F19.txt
+grep '>' siRNA-G19.fasta | wc -l > G19.txt
+grep '>' siRNA-H19.fasta | wc -l > H19.txt
+grep '>' siRNA-I19.fasta | wc -l > I19.txt
+grep '>' siRNA-J19.fasta | wc -l > J19.txt
+grep '>' siRNA-K19.fasta | wc -l > K19.txt
+grep '>' siRNA-L19.fasta | wc -l > L19.txt
+grep '>' siRNA-M19.fasta | wc -l > M19.txt
+grep '>' siRNA-N19.fasta | wc -l > N19.txt
+grep '>' siRNA-O19.fasta | wc -l > O19.txt
+grep '>' siRNA-P19.fasta | wc -l > P19.txt
+grep '>' siRNA-Q19.fasta | wc -l > Q19.txt
+
+paste A19.txt B19.txt C19.txt D19.txt E19.txt F19.txt G19.txt H19.txt I19.txt J19.txt \
+K19.txt L19.txt M19.txt N19.txt O19.txt P19.txt Q19.txt > all19sizes.txt
+rm siRNA* && rm *19.txt
+
+### 20 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 19 --maxtarget 19 --overlap 18 --output siRNA-E20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 20 --maxtarget 20 --overlap 18 --output siRNA-F20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 21 --maxtarget 21 --overlap 18 --output siRNA-G20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 22 --maxtarget 22 --overlap 18 --output siRNA-H20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 23 --maxtarget 23 --overlap 18 --output siRNA-I20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 24 --maxtarget 24 --overlap 18 --output siRNA-J20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 25 --maxtarget 25 --overlap 18 --output siRNA-K20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 26 --maxtarget 26 --overlap 18 --output siRNA-L20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 27 --maxtarget 27 --overlap 18 --output siRNA-M20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 28 --maxtarget 28 --overlap 18 --output siRNA-N20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 29 --maxtarget 29 --overlap 18 --output siRNA-O20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 30 --maxtarget 30 --overlap 18 --output siRNA-P20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 32 --maxtarget 32 --overlap 18 --output siRNA-Q20.fasta
+
+grep '>' siRNA-A20.fasta | wc -l > A20.txt
+grep '>' siRNA-B20.fasta | wc -l > B20.txt
+grep '>' siRNA-C20.fasta | wc -l > C20.txt
+grep '>' siRNA-D20.fasta | wc -l > D20.txt
+grep '>' siRNA-E20.fasta | wc -l > E20.txt
+grep '>' siRNA-F20.fasta | wc -l > F20.txt
+grep '>' siRNA-G20.fasta | wc -l > G20.txt
+grep '>' siRNA-H20.fasta | wc -l > H20.txt
+grep '>' siRNA-I20.fasta | wc -l > I20.txt
+grep '>' siRNA-J20.fasta | wc -l > J20.txt
+grep '>' siRNA-K20.fasta | wc -l > K20.txt
+grep '>' siRNA-L20.fasta | wc -l > L20.txt
+grep '>' siRNA-M20.fasta | wc -l > M20.txt
+grep '>' siRNA-N20.fasta | wc -l > N20.txt
+grep '>' siRNA-O20.fasta | wc -l > O20.txt
+grep '>' siRNA-P20.fasta | wc -l > P20.txt
+grep '>' siRNA-Q20.fasta | wc -l > Q20.txt
+
+paste A20.txt B20.txt C20.txt D20.txt E20.txt F20.txt G20.txt H20.txt I20.txt J20.txt \
+K20.txt L20.txt M20.txt N20.txt O20.txt P20.txt Q20.txt > all20sizes.txt
+rm siRNA* && rm *20.txt
+
+### 21 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 20 --maxtarget 20 --overlap 19 --output siRNA-F21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 21 --maxtarget 21 --overlap 19 --output siRNA-G21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 22 --maxtarget 22 --overlap 19 --output siRNA-H21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 23 --maxtarget 23 --overlap 19 --output siRNA-I21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 24 --maxtarget 24 --overlap 19 --output siRNA-J21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 25 --maxtarget 25 --overlap 19 --output siRNA-K21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 26 --maxtarget 26 --overlap 19 --output siRNA-L21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 27 --maxtarget 27 --overlap 19 --output siRNA-M21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 28 --maxtarget 28 --overlap 19 --output siRNA-N21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 29 --maxtarget 29 --overlap 19 --output siRNA-O21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 30 --maxtarget 30 --overlap 19 --output siRNA-P21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 32 --maxtarget 32 --overlap 19 --output siRNA-Q21.fasta
+
+grep '>' siRNA-A21.fasta | wc -l > A21.txt
+grep '>' siRNA-B21.fasta | wc -l > B21.txt
+grep '>' siRNA-C21.fasta | wc -l > C21.txt
+grep '>' siRNA-D21.fasta | wc -l > D21.txt
+grep '>' siRNA-E21.fasta | wc -l > E21.txt
+grep '>' siRNA-F21.fasta | wc -l > F21.txt
+grep '>' siRNA-G21.fasta | wc -l > G21.txt
+grep '>' siRNA-H21.fasta | wc -l > H21.txt
+grep '>' siRNA-I21.fasta | wc -l > I21.txt
+grep '>' siRNA-J21.fasta | wc -l > J21.txt
+grep '>' siRNA-K21.fasta | wc -l > K21.txt
+grep '>' siRNA-L21.fasta | wc -l > L21.txt
+grep '>' siRNA-M21.fasta | wc -l > M21.txt
+grep '>' siRNA-N21.fasta | wc -l > N21.txt
+grep '>' siRNA-O21.fasta | wc -l > O21.txt
+grep '>' siRNA-P21.fasta | wc -l > P21.txt
+grep '>' siRNA-Q21.fasta | wc -l > Q21.txt
+
+paste A21.txt B21.txt C21.txt D21.txt E21.txt F21.txt G21.txt H21.txt I21.txt J21.txt \
+K21.txt L21.txt M21.txt N21.txt O21.txt P21.txt Q21.txt > all21sizes.txt
+rm siRNA* && rm *21.txt
+
+### 22 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 21 --maxtarget 21 --overlap 20 --output siRNA-G22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 22 --maxtarget 22 --overlap 20 --output siRNA-H22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 23 --maxtarget 23 --overlap 20 --output siRNA-I22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 24 --maxtarget 24 --overlap 20 --output siRNA-J22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 25 --maxtarget 25 --overlap 20 --output siRNA-K22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 26 --maxtarget 26 --overlap 20 --output siRNA-L22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 27 --maxtarget 27 --overlap 20 --output siRNA-M22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 28 --maxtarget 28 --overlap 20 --output siRNA-N22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 29 --maxtarget 29 --overlap 20 --output siRNA-O22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 30 --maxtarget 30 --overlap 20 --output siRNA-P22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 32 --maxtarget 32 --overlap 20 --output siRNA-Q22.fasta
+
+grep '>' siRNA-A22.fasta | wc -l > A22.txt
+grep '>' siRNA-B22.fasta | wc -l > B22.txt
+grep '>' siRNA-C22.fasta | wc -l > C22.txt
+grep '>' siRNA-D22.fasta | wc -l > D22.txt
+grep '>' siRNA-E22.fasta | wc -l > E22.txt
+grep '>' siRNA-F22.fasta | wc -l > F22.txt
+grep '>' siRNA-G22.fasta | wc -l > G22.txt
+grep '>' siRNA-H22.fasta | wc -l > H22.txt
+grep '>' siRNA-I22.fasta | wc -l > I22.txt
+grep '>' siRNA-J22.fasta | wc -l > J22.txt
+grep '>' siRNA-K22.fasta | wc -l > K22.txt
+grep '>' siRNA-L22.fasta | wc -l > L22.txt
+grep '>' siRNA-M22.fasta | wc -l > M22.txt
+grep '>' siRNA-N22.fasta | wc -l > N22.txt
+grep '>' siRNA-O22.fasta | wc -l > O22.txt
+grep '>' siRNA-P22.fasta | wc -l > P22.txt
+grep '>' siRNA-Q22.fasta | wc -l > Q22.txt
+
+paste A22.txt B22.txt C22.txt D22.txt E22.txt F22.txt G22.txt H22.txt I22.txt J22.txt \
+K22.txt L22.txt M22.txt N22.txt O22.txt P22.txt Q22.txt > all22sizes.txt
+rm siRNA* && rm *22.txt
+
+### 23 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 22 --maxtarget 22 --overlap 21 --output siRNA-H23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 23 --maxtarget 23 --overlap 21 --output siRNA-I23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 24 --maxtarget 24 --overlap 21 --output siRNA-J23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 25 --maxtarget 25 --overlap 21 --output siRNA-K23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 26 --maxtarget 26 --overlap 21 --output siRNA-L23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 27 --maxtarget 27 --overlap 21 --output siRNA-M23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 28 --maxtarget 28 --overlap 21 --output siRNA-N23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 29 --maxtarget 29 --overlap 21 --output siRNA-O23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 30 --maxtarget 30 --overlap 21 --output siRNA-P23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 32 --maxtarget 32 --overlap 21 --output siRNA-Q23.fasta
+
+grep '>' siRNA-A23.fasta | wc -l > A23.txt
+grep '>' siRNA-B23.fasta | wc -l > B23.txt
+grep '>' siRNA-C23.fasta | wc -l > C23.txt
+grep '>' siRNA-D23.fasta | wc -l > D23.txt
+grep '>' siRNA-E23.fasta | wc -l > E23.txt
+grep '>' siRNA-F23.fasta | wc -l > F23.txt
+grep '>' siRNA-G23.fasta | wc -l > G23.txt
+grep '>' siRNA-H23.fasta | wc -l > H23.txt
+grep '>' siRNA-I23.fasta | wc -l > I23.txt
+grep '>' siRNA-J23.fasta | wc -l > J23.txt
+grep '>' siRNA-K23.fasta | wc -l > K23.txt
+grep '>' siRNA-L23.fasta | wc -l > L23.txt
+grep '>' siRNA-M23.fasta | wc -l > M23.txt
+grep '>' siRNA-N23.fasta | wc -l > N23.txt
+grep '>' siRNA-O23.fasta | wc -l > O23.txt
+grep '>' siRNA-P23.fasta | wc -l > P23.txt
+grep '>' siRNA-Q23.fasta | wc -l > Q23.txt
+
+paste A23.txt B23.txt C23.txt D23.txt E23.txt F23.txt G23.txt H23.txt I23.txt J23.txt \
+K23.txt L23.txt M23.txt N23.txt O23.txt P23.txt Q23.txt > all23sizes.txt
+rm siRNA* && rm *23.txt
+
+### 24 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 23 --maxtarget 23 --overlap 22 --output siRNA-I24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 24 --maxtarget 24 --overlap 22 --output siRNA-J24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 25 --maxtarget 25 --overlap 22 --output siRNA-K24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 26 --maxtarget 26 --overlap 22 --output siRNA-L24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 27 --maxtarget 27 --overlap 22 --output siRNA-M24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 28 --maxtarget 28 --overlap 22 --output siRNA-N24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 29 --maxtarget 29 --overlap 22 --output siRNA-O24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 30 --maxtarget 30 --overlap 22 --output siRNA-P24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 32 --maxtarget 32 --overlap 22 --output siRNA-Q24.fasta
+
+grep '>' siRNA-A24.fasta | wc -l > A24.txt
+grep '>' siRNA-B24.fasta | wc -l > B24.txt
+grep '>' siRNA-C24.fasta | wc -l > C24.txt
+grep '>' siRNA-D24.fasta | wc -l > D24.txt
+grep '>' siRNA-E24.fasta | wc -l > E24.txt
+grep '>' siRNA-F24.fasta | wc -l > F24.txt
+grep '>' siRNA-G24.fasta | wc -l > G24.txt
+grep '>' siRNA-H24.fasta | wc -l > H24.txt
+grep '>' siRNA-I24.fasta | wc -l > I24.txt
+grep '>' siRNA-J24.fasta | wc -l > J24.txt
+grep '>' siRNA-K24.fasta | wc -l > K24.txt
+grep '>' siRNA-L24.fasta | wc -l > L24.txt
+grep '>' siRNA-M24.fasta | wc -l > M24.txt
+grep '>' siRNA-N24.fasta | wc -l > N24.txt
+grep '>' siRNA-O24.fasta | wc -l > O24.txt
+grep '>' siRNA-P24.fasta | wc -l > P24.txt
+grep '>' siRNA-Q24.fasta | wc -l > Q24.txt
+
+paste A24.txt B24.txt C24.txt D24.txt E24.txt F24.txt G24.txt H24.txt I24.txt J24.txt \
+K24.txt L24.txt M24.txt N24.txt O24.txt P24.txt Q24.txt > all24sizes.txt
+rm siRNA* && rm *24.txt
+
+### 25 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 24 --maxtarget 24 --overlap 23 --output siRNA-J25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 25 --maxtarget 25 --overlap 23 --output siRNA-K25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 26 --maxtarget 26 --overlap 23 --output siRNA-L25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 27 --maxtarget 27 --overlap 23 --output siRNA-M25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 28 --maxtarget 28 --overlap 23 --output siRNA-N25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 29 --maxtarget 29 --overlap 23 --output siRNA-O25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 30 --maxtarget 30 --overlap 23 --output siRNA-P25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 32 --maxtarget 32 --overlap 23 --output siRNA-Q25.fasta
+
+grep '>' siRNA-A25.fasta | wc -l > A25.txt
+grep '>' siRNA-B25.fasta | wc -l > B25.txt
+grep '>' siRNA-C25.fasta | wc -l > C25.txt
+grep '>' siRNA-D25.fasta | wc -l > D25.txt
+grep '>' siRNA-E25.fasta | wc -l > E25.txt
+grep '>' siRNA-F25.fasta | wc -l > F25.txt
+grep '>' siRNA-G25.fasta | wc -l > G25.txt
+grep '>' siRNA-H25.fasta | wc -l > H25.txt
+grep '>' siRNA-I25.fasta | wc -l > I25.txt
+grep '>' siRNA-J25.fasta | wc -l > J25.txt
+grep '>' siRNA-K25.fasta | wc -l > K25.txt
+grep '>' siRNA-L25.fasta | wc -l > L25.txt
+grep '>' siRNA-M25.fasta | wc -l > M25.txt
+grep '>' siRNA-N25.fasta | wc -l > N25.txt
+grep '>' siRNA-O25.fasta | wc -l > O25.txt
+grep '>' siRNA-P25.fasta | wc -l > P25.txt
+grep '>' siRNA-Q25.fasta | wc -l > Q25.txt
+
+paste A25.txt B25.txt C25.txt D25.txt E25.txt F25.txt G25.txt H25.txt I25.txt J25.txt \
+K25.txt L25.txt M25.txt N25.txt O25.txt P25.txt Q25.txt > all25sizes.txt
+rm siRNA* && rm *25.txt
+
+### 26 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 25 --maxtarget 25 --overlap 24 --output siRNA-K26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 26 --maxtarget 26 --overlap 24 --output siRNA-L26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 27 --maxtarget 27 --overlap 24 --output siRNA-M26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 28 --maxtarget 28 --overlap 24 --output siRNA-N26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 29 --maxtarget 29 --overlap 24 --output siRNA-O26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 30 --maxtarget 30 --overlap 24 --output siRNA-P26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 32 --maxtarget 32 --overlap 24 --output siRNA-Q26.fasta
+
+grep '>' siRNA-A26.fasta | wc -l > A26.txt
+grep '>' siRNA-B26.fasta | wc -l > B26.txt
+grep '>' siRNA-C26.fasta | wc -l > C26.txt
+grep '>' siRNA-D26.fasta | wc -l > D26.txt
+grep '>' siRNA-E26.fasta | wc -l > E26.txt
+grep '>' siRNA-F26.fasta | wc -l > F26.txt
+grep '>' siRNA-G26.fasta | wc -l > G26.txt
+grep '>' siRNA-H26.fasta | wc -l > H26.txt
+grep '>' siRNA-I26.fasta | wc -l > I26.txt
+grep '>' siRNA-J26.fasta | wc -l > J26.txt
+grep '>' siRNA-K26.fasta | wc -l > K26.txt
+grep '>' siRNA-L26.fasta | wc -l > L26.txt
+grep '>' siRNA-M26.fasta | wc -l > M26.txt
+grep '>' siRNA-N26.fasta | wc -l > N26.txt
+grep '>' siRNA-O26.fasta | wc -l > O26.txt
+grep '>' siRNA-P26.fasta | wc -l > P26.txt
+grep '>' siRNA-Q26.fasta | wc -l > Q26.txt
+
+paste A26.txt B26.txt C26.txt D26.txt E26.txt F26.txt G26.txt H26.txt I26.txt J26.txt \
+K26.txt L26.txt M26.txt N26.txt O26.txt P26.txt Q26.txt > all26sizes.txt
+rm siRNA* && rm *26.txt
+
+### 27 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 26 --maxtarget 26 --overlap 25 --output siRNA-L27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 27 --maxtarget 27 --overlap 25 --output siRNA-M27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 28 --maxtarget 28 --overlap 25 --output siRNA-N27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 29 --maxtarget 29 --overlap 25 --output siRNA-O27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 30 --maxtarget 30 --overlap 25 --output siRNA-P27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 32 --maxtarget 32 --overlap 25 --output siRNA-Q27.fasta
+
+grep '>' siRNA-A27.fasta | wc -l > A27.txt
+grep '>' siRNA-B27.fasta | wc -l > B27.txt
+grep '>' siRNA-C27.fasta | wc -l > C27.txt
+grep '>' siRNA-D27.fasta | wc -l > D27.txt
+grep '>' siRNA-E27.fasta | wc -l > E27.txt
+grep '>' siRNA-F27.fasta | wc -l > F27.txt
+grep '>' siRNA-G27.fasta | wc -l > G27.txt
+grep '>' siRNA-H27.fasta | wc -l > H27.txt
+grep '>' siRNA-I27.fasta | wc -l > I27.txt
+grep '>' siRNA-J27.fasta | wc -l > J27.txt
+grep '>' siRNA-K27.fasta | wc -l > K27.txt
+grep '>' siRNA-L27.fasta | wc -l > L27.txt
+grep '>' siRNA-M27.fasta | wc -l > M27.txt
+grep '>' siRNA-N27.fasta | wc -l > N27.txt
+grep '>' siRNA-O27.fasta | wc -l > O27.txt
+grep '>' siRNA-P27.fasta | wc -l > P27.txt
+grep '>' siRNA-Q27.fasta | wc -l > Q27.txt
+
+paste A27.txt B27.txt C27.txt D27.txt E27.txt F27.txt G27.txt H27.txt I27.txt J27.txt \
+K27.txt L27.txt M27.txt N27.txt O27.txt P27.txt Q27.txt > all27sizes.txt
+rm siRNA* && rm *27.txt
+
+### 28 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 27 --maxtarget 27 --overlap 26 --output siRNA-M28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 28 --maxtarget 28 --overlap 26 --output siRNA-N28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 29 --maxtarget 29 --overlap 26 --output siRNA-O28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 30 --maxtarget 30 --overlap 26 --output siRNA-P28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 32 --maxtarget 32 --overlap 26 --output siRNA-Q28.fasta
+
+grep '>' siRNA-A28.fasta | wc -l > A28.txt
+grep '>' siRNA-B28.fasta | wc -l > B28.txt
+grep '>' siRNA-C28.fasta | wc -l > C28.txt
+grep '>' siRNA-D28.fasta | wc -l > D28.txt
+grep '>' siRNA-E28.fasta | wc -l > E28.txt
+grep '>' siRNA-F28.fasta | wc -l > F28.txt
+grep '>' siRNA-G28.fasta | wc -l > G28.txt
+grep '>' siRNA-H28.fasta | wc -l > H28.txt
+grep '>' siRNA-I28.fasta | wc -l > I28.txt
+grep '>' siRNA-J28.fasta | wc -l > J28.txt
+grep '>' siRNA-K28.fasta | wc -l > K28.txt
+grep '>' siRNA-L28.fasta | wc -l > L28.txt
+grep '>' siRNA-M28.fasta | wc -l > M28.txt
+grep '>' siRNA-N28.fasta | wc -l > N28.txt
+grep '>' siRNA-O28.fasta | wc -l > O28.txt
+grep '>' siRNA-P28.fasta | wc -l > P28.txt
+grep '>' siRNA-Q28.fasta | wc -l > Q28.txt
+
+paste A28.txt B28.txt C28.txt D28.txt E28.txt F28.txt G28.txt H28.txt I28.txt J28.txt \
+K28.txt L28.txt M28.txt N28.txt O28.txt P28.txt Q28.txt > all28sizes.txt
+rm siRNA* && rm *28.txt
+
+### 29 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 28 --maxtarget 28 --overlap 27 --output siRNA-N29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 29 --maxtarget 29 --overlap 27 --output siRNA-O29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 30 --maxtarget 30 --overlap 27 --output siRNA-P29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 32 --maxtarget 32 --overlap 27 --output siRNA-Q29.fasta
+
+grep '>' siRNA-A29.fasta | wc -l > A29.txt
+grep '>' siRNA-B29.fasta | wc -l > B29.txt
+grep '>' siRNA-C29.fasta | wc -l > C29.txt
+grep '>' siRNA-D29.fasta | wc -l > D29.txt
+grep '>' siRNA-E29.fasta | wc -l > E29.txt
+grep '>' siRNA-F29.fasta | wc -l > F29.txt
+grep '>' siRNA-G29.fasta | wc -l > G29.txt
+grep '>' siRNA-H29.fasta | wc -l > H29.txt
+grep '>' siRNA-I29.fasta | wc -l > I29.txt
+grep '>' siRNA-J29.fasta | wc -l > J29.txt
+grep '>' siRNA-K29.fasta | wc -l > K29.txt
+grep '>' siRNA-L29.fasta | wc -l > L29.txt
+grep '>' siRNA-M29.fasta | wc -l > M29.txt
+grep '>' siRNA-N29.fasta | wc -l > N29.txt
+grep '>' siRNA-O29.fasta | wc -l > O29.txt
+grep '>' siRNA-P29.fasta | wc -l > P29.txt
+grep '>' siRNA-Q29.fasta | wc -l > Q29.txt
+
+paste A29.txt B29.txt C29.txt D29.txt E29.txt F29.txt G29.txt H29.txt I29.txt J29.txt \
+K29.txt L29.txt M29.txt N29.txt O29.txt P29.txt Q29.txt > all29sizes.txt
+rm siRNA* && rm *29.txt
+
+### 30 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 28 --maxtarget 28 --overlap 28 --output siRNA-N30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 29 --maxtarget 29 --overlap 28 --output siRNA-O30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 30 --maxtarget 30 --overlap 28 --output siRNA-P30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 32 --maxtarget 32 --overlap 28 --output siRNA-Q30.fasta
+
+grep '>' siRNA-A30.fasta | wc -l > A30.txt
+grep '>' siRNA-B30.fasta | wc -l > B30.txt
+grep '>' siRNA-C30.fasta | wc -l > C30.txt
+grep '>' siRNA-D30.fasta | wc -l > D30.txt
+grep '>' siRNA-E30.fasta | wc -l > E30.txt
+grep '>' siRNA-F30.fasta | wc -l > F30.txt
+grep '>' siRNA-G30.fasta | wc -l > G30.txt
+grep '>' siRNA-H30.fasta | wc -l > H30.txt
+grep '>' siRNA-I30.fasta | wc -l > I30.txt
+grep '>' siRNA-J30.fasta | wc -l > J30.txt
+grep '>' siRNA-K30.fasta | wc -l > K30.txt
+grep '>' siRNA-L30.fasta | wc -l > L30.txt
+grep '>' siRNA-M30.fasta | wc -l > M30.txt
+grep '>' siRNA-N30.fasta | wc -l > N30.txt
+grep '>' siRNA-O30.fasta | wc -l > O30.txt
+grep '>' siRNA-P30.fasta | wc -l > P30.txt
+grep '>' siRNA-Q30.fasta | wc -l > Q30.txt
+
+paste A30.txt B30.txt C30.txt D30.txt E30.txt F30.txt G30.txt H30.txt I30.txt J30.txt \
+K30.txt L30.txt M30.txt N30.txt O30.txt P30.txt Q30.txt > all30sizes.txt
+rm siRNA* && rm *30.txt
+
+### 31 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 28 --maxtarget 28 --overlap 28 --output siRNA-N31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 29 --maxtarget 29 --overlap 29 --output siRNA-O31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 30 --maxtarget 30 --overlap 29 --output siRNA-P31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 32 --maxtarget 32 --overlap 29 --output siRNA-Q31.fasta
+
+grep '>' siRNA-A31.fasta | wc -l > A31.txt
+grep '>' siRNA-B31.fasta | wc -l > B31.txt
+grep '>' siRNA-C31.fasta | wc -l > C31.txt
+grep '>' siRNA-D31.fasta | wc -l > D31.txt
+grep '>' siRNA-E31.fasta | wc -l > E31.txt
+grep '>' siRNA-F31.fasta | wc -l > F31.txt
+grep '>' siRNA-G31.fasta | wc -l > G31.txt
+grep '>' siRNA-H31.fasta | wc -l > H31.txt
+grep '>' siRNA-I31.fasta | wc -l > I31.txt
+grep '>' siRNA-J31.fasta | wc -l > J31.txt
+grep '>' siRNA-K31.fasta | wc -l > K31.txt
+grep '>' siRNA-L31.fasta | wc -l > L31.txt
+grep '>' siRNA-M31.fasta | wc -l > M31.txt
+grep '>' siRNA-N31.fasta | wc -l > N31.txt
+grep '>' siRNA-O31.fasta | wc -l > O31.txt
+grep '>' siRNA-P31.fasta | wc -l > P31.txt
+grep '>' siRNA-Q31.fasta | wc -l > Q31.txt
+
+paste A31.txt B31.txt C31.txt D31.txt E31.txt F31.txt G31.txt H31.txt I31.txt J31.txt \
+K31.txt L31.txt M31.txt N31.txt O31.txt P31.txt Q31.txt > all31sizes.txt
+rm siRNA* && rm *31.txt
+
+### 32 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 28 --maxtarget 28 --overlap 28 --output siRNA-N32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 29 --maxtarget 29 --overlap 29 --output siRNA-O32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 30 --maxtarget 30 --overlap 30 --output siRNA-P32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 32 --maxtarget 32 --overlap 30 --output siRNA-Q32.fasta
+
+grep '>' siRNA-A32.fasta | wc -l > A32.txt
+grep '>' siRNA-B32.fasta | wc -l > B32.txt
+grep '>' siRNA-C32.fasta | wc -l > C32.txt
+grep '>' siRNA-D32.fasta | wc -l > D32.txt
+grep '>' siRNA-E32.fasta | wc -l > E32.txt
+grep '>' siRNA-F32.fasta | wc -l > F32.txt
+grep '>' siRNA-G32.fasta | wc -l > G32.txt
+grep '>' siRNA-H32.fasta | wc -l > H32.txt
+grep '>' siRNA-I32.fasta | wc -l > I32.txt
+grep '>' siRNA-J32.fasta | wc -l > J32.txt
+grep '>' siRNA-K32.fasta | wc -l > K32.txt
+grep '>' siRNA-L32.fasta | wc -l > L32.txt
+grep '>' siRNA-M32.fasta | wc -l > M32.txt
+grep '>' siRNA-N32.fasta | wc -l > N32.txt
+grep '>' siRNA-O32.fasta | wc -l > O32.txt
+grep '>' siRNA-P32.fasta | wc -l > P32.txt
+grep '>' siRNA-Q32.fasta | wc -l > Q32.txt
+
+paste A32.txt B32.txt C32.txt D32.txt E32.txt F32.txt G32.txt H32.txt I32.txt J32.txt \
+K32.txt L32.txt M32.txt N32.txt O32.txt P32.txt Q32.txt > all32sizes.txt
+rm siRNA* && rm *32.txt
+
+
+## Combine all data and plot
+
+cat all15sizes.txt all16sizes.txt all17sizes.txt all18sizes.txt all19sizes.txt all20sizes.txt \
+all21sizes.txt all22sizes.txt all23sizes.txt all24sizes.txt all25sizes.txt all26sizes.txt \
+all27sizes.txt all28sizes.txt all29sizes.txt all30sizes.txt all31sizes.txt all32sizes.txt \
+> ./heatmaps/"$i".txt && rm *sizes.txt
+done
+
+
+conda deactivate
+
+cp *.R ./heatmaps/
+cd ./heatmaps
+
+###########heatmaps_plus.R
+#!/usr/bin/env Rscript
+library(ggplot2)
+library(ggplotify)
+library(pheatmap)
+library("gridExtra")
+library("grid")
+library(ggcoverage)
+
+#############R coverage
+#read in entire BAM file
+sample_meta <- read.csv('mdatax.csv',header=TRUE)
+sample_meta
+bam.file <- ("bamfile")
+# load bam file
+track.df <- LoadTrackFile(
+  track.file = bam.file,
+  meta.info = sample_meta, single.nuc = TRUE,
+  single.nuc.region = "chromosome:1-endx"
+)
+coveragex <- ggplot(data=track.df, aes(x=start, y=score, group=1)) +
+  geom_line(color="red")+ theme_classic() + geom_point(color="blue")+xlab("Reference: chromosome") + ylab("Coverage")
+
+#########for read counts
+
+#all reads
+bbb <- read.csv("v.csv", header=TRUE)
+#un-stacked:
+#o <-ggplot(bbb, aes(x=Read_Length, y=Counts, fill="#69b3a2")) + geom_bar(stat="identity", position="dodge")+scale_x_continuous(breaks=seq(15,32,1))
+o <-ggplot(subset(bbb, Read_Length %in% c("15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32")), aes(x=Read_Length, y=Counts, fill="#69b3a2")) + geom_bar(stat="identity", position="dodge")+scale_x_continuous(breaks=seq(15,32,1))
+numbersv <- o + theme_classic() +xlab("Read Length (nucleotides)") + ylab("All reads")+ theme(legend.position = "none",text = element_text(size = 12),axis.title.y = element_text(vjust=1.5),plot.title = element_text(hjust = 0.5))+labs(title="My title")
+
+#mapped reads
+a <- read.csv("x.csv", header=TRUE)
+#un-stacked:
+p <-ggplot(a, aes(x=Read_Length, y=Counts, fill = "#FF6634")) + geom_bar(stat="identity", position="dodge")+scale_x_continuous(breaks=seq(15,32,1))
+numbersx <- p + theme_classic() +xlab("Read Length (nucleotides)") + ylab("Mapped reads number")+ theme(legend.position = "none",text = element_text(size = 12))
+
+
+
+#####for heatmaps
+
+nodata <- read.csv("NoData.csv",header=TRUE)
+siRNAs <- read.csv("siRNAs.txt", sep = "\t", header = FALSE)
+siRNAs[siRNAs == 0] <- NA
+if (all(is.na(siRNAs)) == TRUE) {
+heatmapx <- ggplot(nodata, aes(x=none, y=nill)) + geom_bar(stat="identity", position="dodge")+labs(title="No Heatmap Available")+theme(axis.ticks.x=element_blank(), axis.ticks.y=element_blank())+xlab(" ") + ylab(" ")+ theme_classic()
+} else {
+siRNAs <- read.csv("siRNAs.txt", sep = "\t", header = FALSE)
+siRNAsMat <- as.matrix(siRNAs)
+row.names(siRNAsMat) <- c(15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32)
+colnames(siRNAsMat) <- c(15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31)
+heatmapx <- as.ggplot(pheatmap(siRNAsMat, cluster_rows = FALSE, cluster_cols = FALSE, fontsize = 8))
+}
+
+
+
+
+
+qqq <- grid.arrange(numbersv,numbersx,coveragex,heatmapx,nrow=4)
+ggsave("siRNA.png", qqq, dpi = 300) 
+#####################
+
+eval "$(conda shell.bash hook)"
+conda activate ggcoverage
+module load samtools
+
+cp ../*.fasta ./
+rm -f *.png siRNAs.txt xyz.R x.csv v.csv mdatax.csv
+cp ./NoData/*.csv ./
+ls *.bam.txt > list
+while IFS= read -r line; do
+name=$(echo "${line%.bam.txt}")
+file=$(echo "${line%.txt}")
+reference=$(echo "$line" | sed 's/\_/\t/'g | sed 's/\./\t/g' | awk '{print $4}')
+length=$(seqkit stats ${reference}.fasta | sed -n '2p' | awk '{print $NF}')
+cp $line ./siRNAs.txt
+sed "s/My title/${name}/g" heatmaps_plus.R > xyz.R
+sed -i "s/bamfile/${file}/g" xyz.R
+sed -i "s/endx/${length}/g" xyz.R
+sed -i "s/chromosome/${reference}/g" xyz.R
+sed "s/My title/${name}/g" mdata.csv > mdatax.csv
+####makingsizedist_allreads
+zcat ../../${file%_against*.bam}.fastq.gz | awk '{if(NR%4==2) print length($1)}' |sort | uniq -c | sed 's/^ *//g' > v.csv
+sed -i 's/ /,/g' v.csv
+sed -i '1 i\Counts,Read_Length' v.csv
+####makingsizedist_mapped
+samtools fastq ../$file | awk '{if(NR%4==2) print length($1)}' |sort | uniq -c | sed 's/^ *//g' > x.csv
+sed -i 's/ /,/g' x.csv
+sed -i '1 i\Counts,Read_Length' x.csv
+chmod 700 *
+./xyz.R
+mv siRNA.png ./${name}_siRNA.png
+rm siRNAs.txt xyz.R x.csv v.csv mdatax.csv
+echo "Completed $name"
+done < list
+
+
+
+###############################
+#summarize mapped 21-24nt reads
+###############################
+module load samtools
+
+ls VC_R*_against_*.bam > list1
+while IFS= read -r line; do
+file=$(echo "${line}")
+replicate=$(echo "$file" | sed 's/\_/\t/g' | awk '{print $2}')
+reference=$(echo "$file" | sed 's/\_/\t/g' | sed 's/\./\t/g' | awk '{print $4}')
+samtools fastq $file | awk '{if(NR%4==2) print length($1)}' |sort | uniq -c | sed 's/^ *//g' > x.csv
+sed -i 's/ /\t/g' x.csv
+while IFS=$'\t' read -r -a myArray; do 
+if ((${myArray[1]} >= 21 && ${myArray[1]} <= 24)); then
+printf "${myArray[0]}\n" >> temp.txt
+fi
+done < x.csv
+if ! test -f temp.txt; then
+sum=$((0))
+elif ! test -s temp.txt; then
+sum=$((0))
+else
+sum=$(paste -sd+ temp.txt | bc)
+fi
+if [[ "$replicate" == R1 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep1.txt
+elif [[ "$replicate" == R2 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep2.txt
+elif [[ "$replicate" == R3 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep3.txt
+elif [[ "$replicate" == R4 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep4.txt
+elif [[ "$replicate" == R1 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep1.txt
+elif [[ "$replicate" == R2 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep2.txt
+elif [[ "$replicate" == R3 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep3.txt
+elif [[ "$replicate" == R4 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep4.txt
+fi
+rm temp.txt x.csv
+done < list1
+cat rep*.txt > temp1.txt
+sed 's/\_against/\t/g' list1 | awk '{print $1}' | uniq > temp2.txt
+paste -d'\t' temp2.txt temp1.txt > temp3.txt
+sed 's/\t/,/g' temp3.txt | sed 's/,,/,/g' > ./summaries/VC_in_roots.csv
+rm rep*.txt temp*.txt
+cat ./summaries/*
+
+
+
+
+ls VC_L*_against_*.bam > list1
+while IFS= read -r line; do
+file=$(echo "${line}")
+replicate=$(echo "$file" | sed 's/\_/\t/g' | awk '{print $2}')
+reference=$(echo "$file" | sed 's/\_/\t/g' | sed 's/\./\t/g' | awk '{print $4}')
+samtools fastq $file | awk '{if(NR%4==2) print length($1)}' |sort | uniq -c | sed 's/^ *//g' > x.csv
+sed -i 's/ /\t/g' x.csv
+while IFS=$'\t' read -r -a myArray; do 
+if ((${myArray[1]} >= 21 && ${myArray[1]} <= 24)); then
+printf "${myArray[0]}\n" >> temp.txt
+fi
+done < x.csv
+if ! test -f temp.txt; then
+sum=$((0))
+elif ! test -s temp.txt; then
+sum=$((0))
+else
+sum=$(paste -sd+ temp.txt | bc)
+fi
+if [[ "$replicate" == L1 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep1.txt
+elif [[ "$replicate" == L2 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep2.txt
+elif [[ "$replicate" == L3 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep3.txt
+elif [[ "$replicate" == L4 && "$reference" != vector ]]; then
+printf "$sum\t" >> rep4.txt
+elif [[ "$replicate" == L1 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep1.txt
+elif [[ "$replicate" == L2 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep2.txt
+elif [[ "$replicate" == L3 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep3.txt
+elif [[ "$replicate" == L4 && "$reference" == vector ]]; then
+printf "$sum\n" >> rep4.txt
+fi
+rm temp.txt x.csv
+done < list1
+cat rep*.txt > temp1.txt
+sed 's/\_against/\t/g' list1 | awk '{print $1}' | uniq > temp2.txt
+paste -d'\t' temp2.txt temp1.txt > temp3.txt
+sed 's/\t/,/g' temp3.txt | sed 's/,,/,/g' > ./summaries/VC_in_leaves.csv
+rm rep*.txt temp*.txt
+cat ./summaries/*
+
+
+cd ./summaries
+ls * > list2
+while IFS= read -r line; do
+sed -i '1 i\sample,cholchit,cholesterol,vatpase,vector' $line
+done < list2
+
+
+
+#######R plot
+
+
+library(ggplot2)
+library(reshape2)
+library("gridExtra")
+library("grid")
+
+#Cholesterol 
+df1<-read.csv("Chol_in_leaves.txt",header=TRUE)
+ 
+ 
+data1<-melt(df1)
+stats1 <- ggplot(data1, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("Cholesterol in leaves")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats1
+
+
+
+df2<-read.csv("Chol_in_roots.txt",header=TRUE)
+ 
+ 
+data2<-melt(df2)
+stats2 <- ggplot(data2, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("Cholesterol in roots")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats2
+
+
+#Cholesterol-Chitinase
+
+df3<-read.csv("CholChit_in_leaves.txt",header=TRUE)
+ 
+ 
+data3<-melt(df3)
+stats3 <- ggplot(data3, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("Cholesterol-Chitinase in leaves")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats3
+
+
+df4<-read.csv("CholChit_in_roots.txt",header=TRUE)
+ 
+ 
+data4<-melt(df4)
+stats4 <- ggplot(data4, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("Cholesterol-Chitinase in roots")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats4
+
+
+
+#VATPase
+
+df5<-read.csv("VATPase_in_leaves.txt",header=TRUE)
+ 
+ 
+data5<-melt(df5)
+stats5 <- ggplot(data5, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("V-ATPase in leaves")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats5
+
+
+df6<-read.csv("VATPase_in_roots.txt",header=TRUE)
+ 
+ 
+data6<-melt(df6)
+stats6 <- ggplot(data6, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("VATPase in roots")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats6
+
+
+#vector
+df7<-read.csv("VC_in_leaves.txt",header=TRUE)
+ 
+ 
+data7<-melt(df7)
+stats7 <- ggplot(data7, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("Vector in leaves")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats7
+
+
+df8<-read.csv("VC_in_roots.txt",header=TRUE)
+ 
+ 
+data8<-melt(df8)
+stats8 <- ggplot(data8, aes(x = variable,
+                  y = sample,
+              fill = value))+geom_tile(aes(fill = value))+geom_text(aes(label = round(value, 1)),size=10)+scale_fill_gradient(high = "red", low = "white")+xlab("Reference")+ylab("Sample")+ggtitle("Vector in roots")+scale_x_discrete(position = "top") +theme(legend.title= element_text(size=20), axis.text=element_text(size=25),axis.title=element_text(size=25,face="bold"))+theme(legend.title= element_text(size=20), axis.text=element_text(size=25), legend.text = element_text(size=15),plot.title=element_text(family='', face='bold', colour='purple', size=36))+ labs(fill = "Mapped 21-24nt reads")
+stats8
+
+
+plots <- grid.arrange(stats2,stats1,stats4,stats3,stats6,stats5,stats8,stats7,ncol=2)
+
+
+ggsave("Mapped_reads_summary.png", width=25,height=30,plots, dpi = 300) 
+
+
+
+
+
+
+##############################
+######reruns
+############################
+
+#!/bin/bash
+#SBATCH --job-name=psyllid
+#SBATCH --ntasks=80
+#SBATCH --nodes=1
+#SBATCH --mem-per-cpu=5gb
+#SBATCH --time=2-00:00:00
+#SBATCH --partition=standard
+#SBATCH --account=<SLURM_ACCOUNT>
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=<EMAIL>
+#SBATCH --output=%x.%j.out
+#==============================================================
+
+cd /path/to/resource
+
+#rename
+ls *_R1_001.fastq.gz > list
+while IFS= read -r line; do
+file=$(echo "$line")
+number=$(echo "$line" | sed 's/\_/\t/g' | awk '{print $1}')
+while IFS=$'\t' read -r -a myArray; do
+if [[ $number == "${myArray[0]}" ]]; then
+	cp $file ./rename/${myArray[1]}.fastq.gz
+fi
+done < names
+done < list
+
+
+#trim
+cd ./rename
+
+module load trimgalore
+
+
+#kit v3: http://www.uusmb.unam.mx/assets/BibARN1.pdf
+#adapter trim
+while IFS= read -r line; do
+trim_galore -a TGGAATTCTCGGGTGCCAAGG --length 23 $line -j 80
+done < listv3
+
+
+
+#kit v4: https://resources.revvity.com/pdfs/oth-nextflex-small-rna-trimming-instructions.pdf
+while IFS= read -r line; do
+trim_galore --fastqc -a TGGAATTCTCGGGTGCCAAGG --length 15 $line -j 80
+done < listv4
+
+
+#remove 5' and 3' 4 bases from kitv3 adapter trimmed fastq.gz according to protocol:http://www.uusmb.unam.mx/assets/BibARN1.pdf
+while IFS= read -r line; do
+prefix=$(echo "$line" | sed 's/\./\t/g' | awk '{print $1}')
+printf "${prefix}_trimmed.fq.gz\n" >> listv3_2
+done < listv3
+
+eval "$(conda shell.bash hook)"
+conda activate seqtk
+while IFS= read -r line; do
+seqtk trimfq -b 4 -e 4 $line | gzip > temp.fq.gz
+mv temp.fq.gz ./$line
+done < listv3_2
+
+
+
+
+###########analyses
+mkdir ./trimmed
+
+ls *_trimmed.fq.gz > list
+while IFS= read -r line; do
+prefix=${line%_trimmed.fq.gz}
+mv $line ./trimmed/${prefix}.fastq.gz
+done < list
+rm list
+cp *.py *.R *.fasta ./trimmed/
+cd trimmed
+
+mkdir ./analyses
+ls *fastq.gz > list
+while IFS= read -r line; do
+gunzip $line
+awk 'BEGIN {OFS = "\n"} {header = $0 ; getline seq ; if (length(seq) >= 15 && length(seq) <= 32) {print header, seq}}' \
+< ${line%.gz} > ./analyses/${line%.gz}
+gzip ${line%.gz}
+gzip ./analyses/${line%.gz}
+echo "Completed $line"
+done < list
+
+cp *.py *.R *.fasta ./analyses/
+cd ./analyses
+mkdir ./heatmaps
+
+module load bowtie samtools
+
+###index references
+bowtie-build vector.fasta vector
+bowtie-build vatpase.fasta vatpase
+bowtie-build cholesterol.fasta cholesterol
+bowtie-build cholchit.fasta cholesterol_chitinase
+
+
+ls *fastq.gz > list
+####map
+while IFS= read -r line; do
+name=$(echo "${line%.fastq.gz}")
+cp $line ./temp.fastq.gz
+#vector
+bowtie -q -p 80 -a -m50 --no-unal -x vector temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > temp.bam
+samtools view -H temp.bam > header.sam
+sed "s/SN:/SN:vector/" header.sam > header_corrected.sam
+samtools reheader header_corrected.sam temp.bam > ${name}_against_vector.bam
+rm temp.bam header.sam header_corrected.sam
+samtools index -@ 80 ${name}_against_vector.bam
+#vatpase
+bowtie -q -p 80 -a -m50 --no-unal -x vatpase temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > temp.bam
+samtools view -H temp.bam > header.sam
+sed "s/SN:/SN:vector/" header.sam > header_corrected.sam
+samtools reheader header_corrected.sam temp.bam > ${name}_against_vatpase.bam
+rm temp.bam header.sam header_corrected.sam
+samtools index -@ 80 ${name}_against_vatpase.bam
+#cholesterol
+bowtie -q -p 80 -a -m50 --no-unal -x cholesterol temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > temp.bam
+samtools view -H temp.bam > header.sam
+sed "s/SN:/SN:vector/" header.sam > header_corrected.sam
+samtools reheader header_corrected.sam temp.bam > ${name}_against_cholesterol.bam
+rm temp.bam header.sam header_corrected.sam
+samtools index -@ 80 ${name}_against_cholesterol.bam
+#cholesterol_chitinase
+bowtie -q -p 80 -a -m50 --no-unal -x cholesterol_chitinase temp.fastq.gz -S |
+samtools view -@ 80 -q 10 -b |
+samtools sort -@ 80 > temp.bam
+samtools view -H temp.bam > header.sam
+sed "s/SN:/SN:vector/" header.sam > header_corrected.sam
+samtools reheader header_corrected.sam temp.bam > ${name}_against_cholchit.bam
+rm temp.bam header.sam header_corrected.sam
+samtools index -@ 80 ${name}_against_cholchit.bam
+rm temp.fastq.gz
+done < list
+rm list
+
+
+
+#################
+#matrices for heatmaps
+################
+
+eval "$(conda shell.bash hook)"
+conda activate py27
+
+for i in $(ls *.bam)
+do
+
+### 15 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 15 --maxtarget 15 --overlap 13 --output siRNA-A15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 16 --maxtarget 16 --overlap 13 --output siRNA-B15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 17 --maxtarget 17 --overlap 13 --output siRNA-C15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 18 --maxtarget 18 --overlap 13 --output siRNA-D15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 19 --maxtarget 19 --overlap 13 --output siRNA-E15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 20 --maxtarget 20 --overlap 13 --output siRNA-F15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 21 --maxtarget 21 --overlap 13 --output siRNA-G15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 22 --maxtarget 22 --overlap 13 --output siRNA-H15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 23 --maxtarget 23 --overlap 13 --output siRNA-I15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 24 --maxtarget 24 --overlap 13 --output siRNA-J15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 25 --maxtarget 25 --overlap 13 --output siRNA-K15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 26 --maxtarget 26 --overlap 13 --output siRNA-L15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 27 --maxtarget 27 --overlap 13 --output siRNA-M15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 28 --maxtarget 28 --overlap 13 --output siRNA-N15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 29 --maxtarget 29 --overlap 13 --output siRNA-O15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 30 --maxtarget 30 --overlap 13 --output siRNA-P15.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 15 --maxquery 15 --mintarget 32 --maxtarget 32 --overlap 13 --output siRNA-Q15.fasta
+
+grep '>' siRNA-A15.fasta | wc -l > A15.txt
+grep '>' siRNA-B15.fasta | wc -l > B15.txt
+grep '>' siRNA-C15.fasta | wc -l > C15.txt
+grep '>' siRNA-D15.fasta | wc -l > D15.txt
+grep '>' siRNA-E15.fasta | wc -l > E15.txt
+grep '>' siRNA-F15.fasta | wc -l > F15.txt
+grep '>' siRNA-G15.fasta | wc -l > G15.txt
+grep '>' siRNA-H15.fasta | wc -l > H15.txt
+grep '>' siRNA-I15.fasta | wc -l > I15.txt
+grep '>' siRNA-J15.fasta | wc -l > J15.txt
+grep '>' siRNA-K15.fasta | wc -l > K15.txt
+grep '>' siRNA-L15.fasta | wc -l > L15.txt
+grep '>' siRNA-M15.fasta | wc -l > M15.txt
+grep '>' siRNA-N15.fasta | wc -l > N15.txt
+grep '>' siRNA-O15.fasta | wc -l > O15.txt
+grep '>' siRNA-P15.fasta | wc -l > P15.txt
+grep '>' siRNA-Q15.fasta | wc -l > Q15.txt
+
+paste A15.txt B15.txt C15.txt D15.txt E15.txt F15.txt G15.txt H15.txt I15.txt J15.txt \
+K15.txt L15.txt M15.txt N15.txt O15.txt P15.txt Q15.txt > all15sizes.txt
+rm siRNA* && rm *15.txt
+
+### 16 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 15 --maxtarget 15 --overlap 14 --output siRNA-A16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 16 --maxtarget 16 --overlap 14 --output siRNA-B16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 17 --maxtarget 17 --overlap 14 --output siRNA-C16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 18 --maxtarget 18 --overlap 14 --output siRNA-D16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 19 --maxtarget 19 --overlap 14 --output siRNA-E16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 20 --maxtarget 20 --overlap 14 --output siRNA-F16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 21 --maxtarget 21 --overlap 14 --output siRNA-G16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 22 --maxtarget 22 --overlap 14 --output siRNA-H16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 23 --maxtarget 23 --overlap 14 --output siRNA-I16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 24 --maxtarget 24 --overlap 14 --output siRNA-J16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 25 --maxtarget 25 --overlap 14 --output siRNA-K16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 26 --maxtarget 26 --overlap 14 --output siRNA-L16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 27 --maxtarget 27 --overlap 14 --output siRNA-M16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 28 --maxtarget 28 --overlap 14 --output siRNA-N16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 29 --maxtarget 29 --overlap 14 --output siRNA-O16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 30 --maxtarget 30 --overlap 14 --output siRNA-P16.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 16 --maxquery 16 --mintarget 32 --maxtarget 32 --overlap 14 --output siRNA-Q16.fasta
+
+grep '>' siRNA-A16.fasta | wc -l > A16.txt
+grep '>' siRNA-B16.fasta | wc -l > B16.txt
+grep '>' siRNA-C16.fasta | wc -l > C16.txt
+grep '>' siRNA-D16.fasta | wc -l > D16.txt
+grep '>' siRNA-E16.fasta | wc -l > E16.txt
+grep '>' siRNA-F16.fasta | wc -l > F16.txt
+grep '>' siRNA-G16.fasta | wc -l > G16.txt
+grep '>' siRNA-H16.fasta | wc -l > H16.txt
+grep '>' siRNA-I16.fasta | wc -l > I16.txt
+grep '>' siRNA-J16.fasta | wc -l > J16.txt
+grep '>' siRNA-K16.fasta | wc -l > K16.txt
+grep '>' siRNA-L16.fasta | wc -l > L16.txt
+grep '>' siRNA-M16.fasta | wc -l > M16.txt
+grep '>' siRNA-N16.fasta | wc -l > N16.txt
+grep '>' siRNA-O16.fasta | wc -l > O16.txt
+grep '>' siRNA-P16.fasta | wc -l > P16.txt
+grep '>' siRNA-Q16.fasta | wc -l > Q16.txt
+
+paste A16.txt B16.txt C16.txt D16.txt E16.txt F16.txt G16.txt H16.txt I16.txt J16.txt \
+K16.txt L16.txt M16.txt N16.txt O16.txt P16.txt Q16.txt > all16sizes.txt
+rm siRNA* && rm *16.txt
+
+### 17 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 16 --maxtarget 16 --overlap 15 --output siRNA-B17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 17 --maxtarget 17 --overlap 15 --output siRNA-C17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 18 --maxtarget 18 --overlap 15 --output siRNA-D17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 19 --maxtarget 19 --overlap 15 --output siRNA-E17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 20 --maxtarget 20 --overlap 15 --output siRNA-F17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 21 --maxtarget 21 --overlap 15 --output siRNA-G17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 22 --maxtarget 22 --overlap 15 --output siRNA-H17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 23 --maxtarget 23 --overlap 15 --output siRNA-I17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 24 --maxtarget 24 --overlap 15 --output siRNA-J17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 25 --maxtarget 25 --overlap 15 --output siRNA-K17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 26 --maxtarget 26 --overlap 15 --output siRNA-L17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 27 --maxtarget 27 --overlap 15 --output siRNA-M17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 28 --maxtarget 28 --overlap 15 --output siRNA-N17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 29 --maxtarget 29 --overlap 15 --output siRNA-O17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 30 --maxtarget 30 --overlap 15 --output siRNA-P17.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 17 --maxquery 17 --mintarget 32 --maxtarget 32 --overlap 15 --output siRNA-Q17.fasta
+
+grep '>' siRNA-A17.fasta | wc -l > A17.txt
+grep '>' siRNA-B17.fasta | wc -l > B17.txt
+grep '>' siRNA-C17.fasta | wc -l > C17.txt
+grep '>' siRNA-D17.fasta | wc -l > D17.txt
+grep '>' siRNA-E17.fasta | wc -l > E17.txt
+grep '>' siRNA-F17.fasta | wc -l > F17.txt
+grep '>' siRNA-G17.fasta | wc -l > G17.txt
+grep '>' siRNA-H17.fasta | wc -l > H17.txt
+grep '>' siRNA-I17.fasta | wc -l > I17.txt
+grep '>' siRNA-J17.fasta | wc -l > J17.txt
+grep '>' siRNA-K17.fasta | wc -l > K17.txt
+grep '>' siRNA-L17.fasta | wc -l > L17.txt
+grep '>' siRNA-M17.fasta | wc -l > M17.txt
+grep '>' siRNA-N17.fasta | wc -l > N17.txt
+grep '>' siRNA-O17.fasta | wc -l > O17.txt
+grep '>' siRNA-P17.fasta | wc -l > P17.txt
+grep '>' siRNA-Q17.fasta | wc -l > Q17.txt
+
+paste A17.txt B17.txt C17.txt D17.txt E17.txt F17.txt G17.txt H17.txt I17.txt J17.txt \
+K17.txt L17.txt M17.txt N17.txt O17.txt P17.txt Q17.txt > all17sizes.txt
+rm siRNA* && rm *17.txt
+
+### 18 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 17 --maxtarget 17 --overlap 16 --output siRNA-C18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 18 --maxtarget 18 --overlap 16 --output siRNA-D18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 19 --maxtarget 19 --overlap 16 --output siRNA-E18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 20 --maxtarget 20 --overlap 16 --output siRNA-F18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 21 --maxtarget 21 --overlap 16 --output siRNA-G18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 22 --maxtarget 22 --overlap 16 --output siRNA-H18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 23 --maxtarget 23 --overlap 16 --output siRNA-I18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 24 --maxtarget 24 --overlap 16 --output siRNA-J18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 25 --maxtarget 25 --overlap 16 --output siRNA-K18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 26 --maxtarget 26 --overlap 16 --output siRNA-L18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 27 --maxtarget 27 --overlap 16 --output siRNA-M18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 28 --maxtarget 28 --overlap 16 --output siRNA-N18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 29 --maxtarget 29 --overlap 16 --output siRNA-O18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 30 --maxtarget 30 --overlap 16 --output siRNA-P18.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 18 --maxquery 18 --mintarget 32 --maxtarget 32 --overlap 16 --output siRNA-Q18.fasta
+
+grep '>' siRNA-A18.fasta | wc -l > A18.txt
+grep '>' siRNA-B18.fasta | wc -l > B18.txt
+grep '>' siRNA-C18.fasta | wc -l > C18.txt
+grep '>' siRNA-D18.fasta | wc -l > D18.txt
+grep '>' siRNA-E18.fasta | wc -l > E18.txt
+grep '>' siRNA-F18.fasta | wc -l > F18.txt
+grep '>' siRNA-G18.fasta | wc -l > G18.txt
+grep '>' siRNA-H18.fasta | wc -l > H18.txt
+grep '>' siRNA-I18.fasta | wc -l > I18.txt
+grep '>' siRNA-J18.fasta | wc -l > J18.txt
+grep '>' siRNA-K18.fasta | wc -l > K18.txt
+grep '>' siRNA-L18.fasta | wc -l > L18.txt
+grep '>' siRNA-M18.fasta | wc -l > M18.txt
+grep '>' siRNA-N18.fasta | wc -l > N18.txt
+grep '>' siRNA-O18.fasta | wc -l > O18.txt
+grep '>' siRNA-P18.fasta | wc -l > P18.txt
+grep '>' siRNA-Q18.fasta | wc -l > Q18.txt
+
+paste A18.txt B18.txt C18.txt D18.txt E18.txt F18.txt G18.txt H18.txt I18.txt J18.txt \
+K18.txt L18.txt M18.txt N18.txt O18.txt P18.txt Q18.txt > all18sizes.txt
+rm siRNA* && rm *18.txt
+
+### 19 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 18 --maxtarget 18 --overlap 17 --output siRNA-D19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 19 --maxtarget 19 --overlap 17 --output siRNA-E19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 20 --maxtarget 20 --overlap 17 --output siRNA-F19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 21 --maxtarget 21 --overlap 17 --output siRNA-G19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 22 --maxtarget 22 --overlap 17 --output siRNA-H19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 23 --maxtarget 23 --overlap 17 --output siRNA-I19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 24 --maxtarget 24 --overlap 17 --output siRNA-J19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 25 --maxtarget 25 --overlap 17 --output siRNA-K19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 26 --maxtarget 26 --overlap 17 --output siRNA-L19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 27 --maxtarget 27 --overlap 17 --output siRNA-M19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 28 --maxtarget 28 --overlap 17 --output siRNA-N19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 29 --maxtarget 29 --overlap 17 --output siRNA-O19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 30 --maxtarget 30 --overlap 17 --output siRNA-P19.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 19 --maxquery 19 --mintarget 32 --maxtarget 32 --overlap 17 --output siRNA-Q19.fasta
+
+grep '>' siRNA-A19.fasta | wc -l > A19.txt
+grep '>' siRNA-B19.fasta | wc -l > B19.txt
+grep '>' siRNA-C19.fasta | wc -l > C19.txt
+grep '>' siRNA-D19.fasta | wc -l > D19.txt
+grep '>' siRNA-E19.fasta | wc -l > E19.txt
+grep '>' siRNA-F19.fasta | wc -l > F19.txt
+grep '>' siRNA-G19.fasta | wc -l > G19.txt
+grep '>' siRNA-H19.fasta | wc -l > H19.txt
+grep '>' siRNA-I19.fasta | wc -l > I19.txt
+grep '>' siRNA-J19.fasta | wc -l > J19.txt
+grep '>' siRNA-K19.fasta | wc -l > K19.txt
+grep '>' siRNA-L19.fasta | wc -l > L19.txt
+grep '>' siRNA-M19.fasta | wc -l > M19.txt
+grep '>' siRNA-N19.fasta | wc -l > N19.txt
+grep '>' siRNA-O19.fasta | wc -l > O19.txt
+grep '>' siRNA-P19.fasta | wc -l > P19.txt
+grep '>' siRNA-Q19.fasta | wc -l > Q19.txt
+
+paste A19.txt B19.txt C19.txt D19.txt E19.txt F19.txt G19.txt H19.txt I19.txt J19.txt \
+K19.txt L19.txt M19.txt N19.txt O19.txt P19.txt Q19.txt > all19sizes.txt
+rm siRNA* && rm *19.txt
+
+### 20 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 19 --maxtarget 19 --overlap 18 --output siRNA-E20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 20 --maxtarget 20 --overlap 18 --output siRNA-F20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 21 --maxtarget 21 --overlap 18 --output siRNA-G20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 22 --maxtarget 22 --overlap 18 --output siRNA-H20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 23 --maxtarget 23 --overlap 18 --output siRNA-I20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 24 --maxtarget 24 --overlap 18 --output siRNA-J20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 25 --maxtarget 25 --overlap 18 --output siRNA-K20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 26 --maxtarget 26 --overlap 18 --output siRNA-L20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 27 --maxtarget 27 --overlap 18 --output siRNA-M20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 28 --maxtarget 28 --overlap 18 --output siRNA-N20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 29 --maxtarget 29 --overlap 18 --output siRNA-O20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 30 --maxtarget 30 --overlap 18 --output siRNA-P20.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 20 --maxquery 20 --mintarget 32 --maxtarget 32 --overlap 18 --output siRNA-Q20.fasta
+
+grep '>' siRNA-A20.fasta | wc -l > A20.txt
+grep '>' siRNA-B20.fasta | wc -l > B20.txt
+grep '>' siRNA-C20.fasta | wc -l > C20.txt
+grep '>' siRNA-D20.fasta | wc -l > D20.txt
+grep '>' siRNA-E20.fasta | wc -l > E20.txt
+grep '>' siRNA-F20.fasta | wc -l > F20.txt
+grep '>' siRNA-G20.fasta | wc -l > G20.txt
+grep '>' siRNA-H20.fasta | wc -l > H20.txt
+grep '>' siRNA-I20.fasta | wc -l > I20.txt
+grep '>' siRNA-J20.fasta | wc -l > J20.txt
+grep '>' siRNA-K20.fasta | wc -l > K20.txt
+grep '>' siRNA-L20.fasta | wc -l > L20.txt
+grep '>' siRNA-M20.fasta | wc -l > M20.txt
+grep '>' siRNA-N20.fasta | wc -l > N20.txt
+grep '>' siRNA-O20.fasta | wc -l > O20.txt
+grep '>' siRNA-P20.fasta | wc -l > P20.txt
+grep '>' siRNA-Q20.fasta | wc -l > Q20.txt
+
+paste A20.txt B20.txt C20.txt D20.txt E20.txt F20.txt G20.txt H20.txt I20.txt J20.txt \
+K20.txt L20.txt M20.txt N20.txt O20.txt P20.txt Q20.txt > all20sizes.txt
+rm siRNA* && rm *20.txt
+
+### 21 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 20 --maxtarget 20 --overlap 19 --output siRNA-F21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 21 --maxtarget 21 --overlap 19 --output siRNA-G21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 22 --maxtarget 22 --overlap 19 --output siRNA-H21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 23 --maxtarget 23 --overlap 19 --output siRNA-I21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 24 --maxtarget 24 --overlap 19 --output siRNA-J21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 25 --maxtarget 25 --overlap 19 --output siRNA-K21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 26 --maxtarget 26 --overlap 19 --output siRNA-L21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 27 --maxtarget 27 --overlap 19 --output siRNA-M21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 28 --maxtarget 28 --overlap 19 --output siRNA-N21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 29 --maxtarget 29 --overlap 19 --output siRNA-O21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 30 --maxtarget 30 --overlap 19 --output siRNA-P21.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 21 --maxquery 21 --mintarget 32 --maxtarget 32 --overlap 19 --output siRNA-Q21.fasta
+
+grep '>' siRNA-A21.fasta | wc -l > A21.txt
+grep '>' siRNA-B21.fasta | wc -l > B21.txt
+grep '>' siRNA-C21.fasta | wc -l > C21.txt
+grep '>' siRNA-D21.fasta | wc -l > D21.txt
+grep '>' siRNA-E21.fasta | wc -l > E21.txt
+grep '>' siRNA-F21.fasta | wc -l > F21.txt
+grep '>' siRNA-G21.fasta | wc -l > G21.txt
+grep '>' siRNA-H21.fasta | wc -l > H21.txt
+grep '>' siRNA-I21.fasta | wc -l > I21.txt
+grep '>' siRNA-J21.fasta | wc -l > J21.txt
+grep '>' siRNA-K21.fasta | wc -l > K21.txt
+grep '>' siRNA-L21.fasta | wc -l > L21.txt
+grep '>' siRNA-M21.fasta | wc -l > M21.txt
+grep '>' siRNA-N21.fasta | wc -l > N21.txt
+grep '>' siRNA-O21.fasta | wc -l > O21.txt
+grep '>' siRNA-P21.fasta | wc -l > P21.txt
+grep '>' siRNA-Q21.fasta | wc -l > Q21.txt
+
+paste A21.txt B21.txt C21.txt D21.txt E21.txt F21.txt G21.txt H21.txt I21.txt J21.txt \
+K21.txt L21.txt M21.txt N21.txt O21.txt P21.txt Q21.txt > all21sizes.txt
+rm siRNA* && rm *21.txt
+
+### 22 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 21 --maxtarget 21 --overlap 20 --output siRNA-G22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 22 --maxtarget 22 --overlap 20 --output siRNA-H22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 23 --maxtarget 23 --overlap 20 --output siRNA-I22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 24 --maxtarget 24 --overlap 20 --output siRNA-J22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 25 --maxtarget 25 --overlap 20 --output siRNA-K22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 26 --maxtarget 26 --overlap 20 --output siRNA-L22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 27 --maxtarget 27 --overlap 20 --output siRNA-M22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 28 --maxtarget 28 --overlap 20 --output siRNA-N22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 29 --maxtarget 29 --overlap 20 --output siRNA-O22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 30 --maxtarget 30 --overlap 20 --output siRNA-P22.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 22 --maxquery 22 --mintarget 32 --maxtarget 32 --overlap 20 --output siRNA-Q22.fasta
+
+grep '>' siRNA-A22.fasta | wc -l > A22.txt
+grep '>' siRNA-B22.fasta | wc -l > B22.txt
+grep '>' siRNA-C22.fasta | wc -l > C22.txt
+grep '>' siRNA-D22.fasta | wc -l > D22.txt
+grep '>' siRNA-E22.fasta | wc -l > E22.txt
+grep '>' siRNA-F22.fasta | wc -l > F22.txt
+grep '>' siRNA-G22.fasta | wc -l > G22.txt
+grep '>' siRNA-H22.fasta | wc -l > H22.txt
+grep '>' siRNA-I22.fasta | wc -l > I22.txt
+grep '>' siRNA-J22.fasta | wc -l > J22.txt
+grep '>' siRNA-K22.fasta | wc -l > K22.txt
+grep '>' siRNA-L22.fasta | wc -l > L22.txt
+grep '>' siRNA-M22.fasta | wc -l > M22.txt
+grep '>' siRNA-N22.fasta | wc -l > N22.txt
+grep '>' siRNA-O22.fasta | wc -l > O22.txt
+grep '>' siRNA-P22.fasta | wc -l > P22.txt
+grep '>' siRNA-Q22.fasta | wc -l > Q22.txt
+
+paste A22.txt B22.txt C22.txt D22.txt E22.txt F22.txt G22.txt H22.txt I22.txt J22.txt \
+K22.txt L22.txt M22.txt N22.txt O22.txt P22.txt Q22.txt > all22sizes.txt
+rm siRNA* && rm *22.txt
+
+### 23 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 22 --maxtarget 22 --overlap 21 --output siRNA-H23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 23 --maxtarget 23 --overlap 21 --output siRNA-I23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 24 --maxtarget 24 --overlap 21 --output siRNA-J23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 25 --maxtarget 25 --overlap 21 --output siRNA-K23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 26 --maxtarget 26 --overlap 21 --output siRNA-L23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 27 --maxtarget 27 --overlap 21 --output siRNA-M23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 28 --maxtarget 28 --overlap 21 --output siRNA-N23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 29 --maxtarget 29 --overlap 21 --output siRNA-O23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 30 --maxtarget 30 --overlap 21 --output siRNA-P23.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 23 --maxquery 23 --mintarget 32 --maxtarget 32 --overlap 21 --output siRNA-Q23.fasta
+
+grep '>' siRNA-A23.fasta | wc -l > A23.txt
+grep '>' siRNA-B23.fasta | wc -l > B23.txt
+grep '>' siRNA-C23.fasta | wc -l > C23.txt
+grep '>' siRNA-D23.fasta | wc -l > D23.txt
+grep '>' siRNA-E23.fasta | wc -l > E23.txt
+grep '>' siRNA-F23.fasta | wc -l > F23.txt
+grep '>' siRNA-G23.fasta | wc -l > G23.txt
+grep '>' siRNA-H23.fasta | wc -l > H23.txt
+grep '>' siRNA-I23.fasta | wc -l > I23.txt
+grep '>' siRNA-J23.fasta | wc -l > J23.txt
+grep '>' siRNA-K23.fasta | wc -l > K23.txt
+grep '>' siRNA-L23.fasta | wc -l > L23.txt
+grep '>' siRNA-M23.fasta | wc -l > M23.txt
+grep '>' siRNA-N23.fasta | wc -l > N23.txt
+grep '>' siRNA-O23.fasta | wc -l > O23.txt
+grep '>' siRNA-P23.fasta | wc -l > P23.txt
+grep '>' siRNA-Q23.fasta | wc -l > Q23.txt
+
+paste A23.txt B23.txt C23.txt D23.txt E23.txt F23.txt G23.txt H23.txt I23.txt J23.txt \
+K23.txt L23.txt M23.txt N23.txt O23.txt P23.txt Q23.txt > all23sizes.txt
+rm siRNA* && rm *23.txt
+
+### 24 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 23 --maxtarget 23 --overlap 22 --output siRNA-I24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 24 --maxtarget 24 --overlap 22 --output siRNA-J24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 25 --maxtarget 25 --overlap 22 --output siRNA-K24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 26 --maxtarget 26 --overlap 22 --output siRNA-L24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 27 --maxtarget 27 --overlap 22 --output siRNA-M24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 28 --maxtarget 28 --overlap 22 --output siRNA-N24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 29 --maxtarget 29 --overlap 22 --output siRNA-O24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 30 --maxtarget 30 --overlap 22 --output siRNA-P24.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 24 --maxquery 24 --mintarget 32 --maxtarget 32 --overlap 22 --output siRNA-Q24.fasta
+
+grep '>' siRNA-A24.fasta | wc -l > A24.txt
+grep '>' siRNA-B24.fasta | wc -l > B24.txt
+grep '>' siRNA-C24.fasta | wc -l > C24.txt
+grep '>' siRNA-D24.fasta | wc -l > D24.txt
+grep '>' siRNA-E24.fasta | wc -l > E24.txt
+grep '>' siRNA-F24.fasta | wc -l > F24.txt
+grep '>' siRNA-G24.fasta | wc -l > G24.txt
+grep '>' siRNA-H24.fasta | wc -l > H24.txt
+grep '>' siRNA-I24.fasta | wc -l > I24.txt
+grep '>' siRNA-J24.fasta | wc -l > J24.txt
+grep '>' siRNA-K24.fasta | wc -l > K24.txt
+grep '>' siRNA-L24.fasta | wc -l > L24.txt
+grep '>' siRNA-M24.fasta | wc -l > M24.txt
+grep '>' siRNA-N24.fasta | wc -l > N24.txt
+grep '>' siRNA-O24.fasta | wc -l > O24.txt
+grep '>' siRNA-P24.fasta | wc -l > P24.txt
+grep '>' siRNA-Q24.fasta | wc -l > Q24.txt
+
+paste A24.txt B24.txt C24.txt D24.txt E24.txt F24.txt G24.txt H24.txt I24.txt J24.txt \
+K24.txt L24.txt M24.txt N24.txt O24.txt P24.txt Q24.txt > all24sizes.txt
+rm siRNA* && rm *24.txt
+
+### 25 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 24 --maxtarget 24 --overlap 23 --output siRNA-J25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 25 --maxtarget 25 --overlap 23 --output siRNA-K25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 26 --maxtarget 26 --overlap 23 --output siRNA-L25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 27 --maxtarget 27 --overlap 23 --output siRNA-M25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 28 --maxtarget 28 --overlap 23 --output siRNA-N25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 29 --maxtarget 29 --overlap 23 --output siRNA-O25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 30 --maxtarget 30 --overlap 23 --output siRNA-P25.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 25 --maxquery 25 --mintarget 32 --maxtarget 32 --overlap 23 --output siRNA-Q25.fasta
+
+grep '>' siRNA-A25.fasta | wc -l > A25.txt
+grep '>' siRNA-B25.fasta | wc -l > B25.txt
+grep '>' siRNA-C25.fasta | wc -l > C25.txt
+grep '>' siRNA-D25.fasta | wc -l > D25.txt
+grep '>' siRNA-E25.fasta | wc -l > E25.txt
+grep '>' siRNA-F25.fasta | wc -l > F25.txt
+grep '>' siRNA-G25.fasta | wc -l > G25.txt
+grep '>' siRNA-H25.fasta | wc -l > H25.txt
+grep '>' siRNA-I25.fasta | wc -l > I25.txt
+grep '>' siRNA-J25.fasta | wc -l > J25.txt
+grep '>' siRNA-K25.fasta | wc -l > K25.txt
+grep '>' siRNA-L25.fasta | wc -l > L25.txt
+grep '>' siRNA-M25.fasta | wc -l > M25.txt
+grep '>' siRNA-N25.fasta | wc -l > N25.txt
+grep '>' siRNA-O25.fasta | wc -l > O25.txt
+grep '>' siRNA-P25.fasta | wc -l > P25.txt
+grep '>' siRNA-Q25.fasta | wc -l > Q25.txt
+
+paste A25.txt B25.txt C25.txt D25.txt E25.txt F25.txt G25.txt H25.txt I25.txt J25.txt \
+K25.txt L25.txt M25.txt N25.txt O25.txt P25.txt Q25.txt > all25sizes.txt
+rm siRNA* && rm *25.txt
+
+### 26 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 25 --maxtarget 25 --overlap 24 --output siRNA-K26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 26 --maxtarget 26 --overlap 24 --output siRNA-L26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 27 --maxtarget 27 --overlap 24 --output siRNA-M26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 28 --maxtarget 28 --overlap 24 --output siRNA-N26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 29 --maxtarget 29 --overlap 24 --output siRNA-O26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 30 --maxtarget 30 --overlap 24 --output siRNA-P26.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 26 --maxquery 26 --mintarget 32 --maxtarget 32 --overlap 24 --output siRNA-Q26.fasta
+
+grep '>' siRNA-A26.fasta | wc -l > A26.txt
+grep '>' siRNA-B26.fasta | wc -l > B26.txt
+grep '>' siRNA-C26.fasta | wc -l > C26.txt
+grep '>' siRNA-D26.fasta | wc -l > D26.txt
+grep '>' siRNA-E26.fasta | wc -l > E26.txt
+grep '>' siRNA-F26.fasta | wc -l > F26.txt
+grep '>' siRNA-G26.fasta | wc -l > G26.txt
+grep '>' siRNA-H26.fasta | wc -l > H26.txt
+grep '>' siRNA-I26.fasta | wc -l > I26.txt
+grep '>' siRNA-J26.fasta | wc -l > J26.txt
+grep '>' siRNA-K26.fasta | wc -l > K26.txt
+grep '>' siRNA-L26.fasta | wc -l > L26.txt
+grep '>' siRNA-M26.fasta | wc -l > M26.txt
+grep '>' siRNA-N26.fasta | wc -l > N26.txt
+grep '>' siRNA-O26.fasta | wc -l > O26.txt
+grep '>' siRNA-P26.fasta | wc -l > P26.txt
+grep '>' siRNA-Q26.fasta | wc -l > Q26.txt
+
+paste A26.txt B26.txt C26.txt D26.txt E26.txt F26.txt G26.txt H26.txt I26.txt J26.txt \
+K26.txt L26.txt M26.txt N26.txt O26.txt P26.txt Q26.txt > all26sizes.txt
+rm siRNA* && rm *26.txt
+
+### 27 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 26 --maxtarget 26 --overlap 25 --output siRNA-L27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 27 --maxtarget 27 --overlap 25 --output siRNA-M27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 28 --maxtarget 28 --overlap 25 --output siRNA-N27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 29 --maxtarget 29 --overlap 25 --output siRNA-O27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 30 --maxtarget 30 --overlap 25 --output siRNA-P27.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 27 --maxquery 27 --mintarget 32 --maxtarget 32 --overlap 25 --output siRNA-Q27.fasta
+
+grep '>' siRNA-A27.fasta | wc -l > A27.txt
+grep '>' siRNA-B27.fasta | wc -l > B27.txt
+grep '>' siRNA-C27.fasta | wc -l > C27.txt
+grep '>' siRNA-D27.fasta | wc -l > D27.txt
+grep '>' siRNA-E27.fasta | wc -l > E27.txt
+grep '>' siRNA-F27.fasta | wc -l > F27.txt
+grep '>' siRNA-G27.fasta | wc -l > G27.txt
+grep '>' siRNA-H27.fasta | wc -l > H27.txt
+grep '>' siRNA-I27.fasta | wc -l > I27.txt
+grep '>' siRNA-J27.fasta | wc -l > J27.txt
+grep '>' siRNA-K27.fasta | wc -l > K27.txt
+grep '>' siRNA-L27.fasta | wc -l > L27.txt
+grep '>' siRNA-M27.fasta | wc -l > M27.txt
+grep '>' siRNA-N27.fasta | wc -l > N27.txt
+grep '>' siRNA-O27.fasta | wc -l > O27.txt
+grep '>' siRNA-P27.fasta | wc -l > P27.txt
+grep '>' siRNA-Q27.fasta | wc -l > Q27.txt
+
+paste A27.txt B27.txt C27.txt D27.txt E27.txt F27.txt G27.txt H27.txt I27.txt J27.txt \
+K27.txt L27.txt M27.txt N27.txt O27.txt P27.txt Q27.txt > all27sizes.txt
+rm siRNA* && rm *27.txt
+
+### 28 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 27 --maxtarget 27 --overlap 26 --output siRNA-M28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 28 --maxtarget 28 --overlap 26 --output siRNA-N28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 29 --maxtarget 29 --overlap 26 --output siRNA-O28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 30 --maxtarget 30 --overlap 26 --output siRNA-P28.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 28 --maxquery 28 --mintarget 32 --maxtarget 32 --overlap 26 --output siRNA-Q28.fasta
+
+grep '>' siRNA-A28.fasta | wc -l > A28.txt
+grep '>' siRNA-B28.fasta | wc -l > B28.txt
+grep '>' siRNA-C28.fasta | wc -l > C28.txt
+grep '>' siRNA-D28.fasta | wc -l > D28.txt
+grep '>' siRNA-E28.fasta | wc -l > E28.txt
+grep '>' siRNA-F28.fasta | wc -l > F28.txt
+grep '>' siRNA-G28.fasta | wc -l > G28.txt
+grep '>' siRNA-H28.fasta | wc -l > H28.txt
+grep '>' siRNA-I28.fasta | wc -l > I28.txt
+grep '>' siRNA-J28.fasta | wc -l > J28.txt
+grep '>' siRNA-K28.fasta | wc -l > K28.txt
+grep '>' siRNA-L28.fasta | wc -l > L28.txt
+grep '>' siRNA-M28.fasta | wc -l > M28.txt
+grep '>' siRNA-N28.fasta | wc -l > N28.txt
+grep '>' siRNA-O28.fasta | wc -l > O28.txt
+grep '>' siRNA-P28.fasta | wc -l > P28.txt
+grep '>' siRNA-Q28.fasta | wc -l > Q28.txt
+
+paste A28.txt B28.txt C28.txt D28.txt E28.txt F28.txt G28.txt H28.txt I28.txt J28.txt \
+K28.txt L28.txt M28.txt N28.txt O28.txt P28.txt Q28.txt > all28sizes.txt
+rm siRNA* && rm *28.txt
+
+### 29 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 28 --maxtarget 28 --overlap 27 --output siRNA-N29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 29 --maxtarget 29 --overlap 27 --output siRNA-O29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 30 --maxtarget 30 --overlap 27 --output siRNA-P29.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 29 --maxquery 29 --mintarget 32 --maxtarget 32 --overlap 27 --output siRNA-Q29.fasta
+
+grep '>' siRNA-A29.fasta | wc -l > A29.txt
+grep '>' siRNA-B29.fasta | wc -l > B29.txt
+grep '>' siRNA-C29.fasta | wc -l > C29.txt
+grep '>' siRNA-D29.fasta | wc -l > D29.txt
+grep '>' siRNA-E29.fasta | wc -l > E29.txt
+grep '>' siRNA-F29.fasta | wc -l > F29.txt
+grep '>' siRNA-G29.fasta | wc -l > G29.txt
+grep '>' siRNA-H29.fasta | wc -l > H29.txt
+grep '>' siRNA-I29.fasta | wc -l > I29.txt
+grep '>' siRNA-J29.fasta | wc -l > J29.txt
+grep '>' siRNA-K29.fasta | wc -l > K29.txt
+grep '>' siRNA-L29.fasta | wc -l > L29.txt
+grep '>' siRNA-M29.fasta | wc -l > M29.txt
+grep '>' siRNA-N29.fasta | wc -l > N29.txt
+grep '>' siRNA-O29.fasta | wc -l > O29.txt
+grep '>' siRNA-P29.fasta | wc -l > P29.txt
+grep '>' siRNA-Q29.fasta | wc -l > Q29.txt
+
+paste A29.txt B29.txt C29.txt D29.txt E29.txt F29.txt G29.txt H29.txt I29.txt J29.txt \
+K29.txt L29.txt M29.txt N29.txt O29.txt P29.txt Q29.txt > all29sizes.txt
+rm siRNA* && rm *29.txt
+
+### 30 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 28 --maxtarget 28 --overlap 28 --output siRNA-N30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 29 --maxtarget 29 --overlap 28 --output siRNA-O30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 30 --maxtarget 30 --overlap 28 --output siRNA-P30.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 30 --maxquery 30 --mintarget 32 --maxtarget 32 --overlap 28 --output siRNA-Q30.fasta
+
+grep '>' siRNA-A30.fasta | wc -l > A30.txt
+grep '>' siRNA-B30.fasta | wc -l > B30.txt
+grep '>' siRNA-C30.fasta | wc -l > C30.txt
+grep '>' siRNA-D30.fasta | wc -l > D30.txt
+grep '>' siRNA-E30.fasta | wc -l > E30.txt
+grep '>' siRNA-F30.fasta | wc -l > F30.txt
+grep '>' siRNA-G30.fasta | wc -l > G30.txt
+grep '>' siRNA-H30.fasta | wc -l > H30.txt
+grep '>' siRNA-I30.fasta | wc -l > I30.txt
+grep '>' siRNA-J30.fasta | wc -l > J30.txt
+grep '>' siRNA-K30.fasta | wc -l > K30.txt
+grep '>' siRNA-L30.fasta | wc -l > L30.txt
+grep '>' siRNA-M30.fasta | wc -l > M30.txt
+grep '>' siRNA-N30.fasta | wc -l > N30.txt
+grep '>' siRNA-O30.fasta | wc -l > O30.txt
+grep '>' siRNA-P30.fasta | wc -l > P30.txt
+grep '>' siRNA-Q30.fasta | wc -l > Q30.txt
+
+paste A30.txt B30.txt C30.txt D30.txt E30.txt F30.txt G30.txt H30.txt I30.txt J30.txt \
+K30.txt L30.txt M30.txt N30.txt O30.txt P30.txt Q30.txt > all30sizes.txt
+rm siRNA* && rm *30.txt
+
+### 31 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 28 --maxtarget 28 --overlap 28 --output siRNA-N31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 29 --maxtarget 29 --overlap 29 --output siRNA-O31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 30 --maxtarget 30 --overlap 29 --output siRNA-P31.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 31 --maxquery 31 --mintarget 32 --maxtarget 32 --overlap 29 --output siRNA-Q31.fasta
+
+grep '>' siRNA-A31.fasta | wc -l > A31.txt
+grep '>' siRNA-B31.fasta | wc -l > B31.txt
+grep '>' siRNA-C31.fasta | wc -l > C31.txt
+grep '>' siRNA-D31.fasta | wc -l > D31.txt
+grep '>' siRNA-E31.fasta | wc -l > E31.txt
+grep '>' siRNA-F31.fasta | wc -l > F31.txt
+grep '>' siRNA-G31.fasta | wc -l > G31.txt
+grep '>' siRNA-H31.fasta | wc -l > H31.txt
+grep '>' siRNA-I31.fasta | wc -l > I31.txt
+grep '>' siRNA-J31.fasta | wc -l > J31.txt
+grep '>' siRNA-K31.fasta | wc -l > K31.txt
+grep '>' siRNA-L31.fasta | wc -l > L31.txt
+grep '>' siRNA-M31.fasta | wc -l > M31.txt
+grep '>' siRNA-N31.fasta | wc -l > N31.txt
+grep '>' siRNA-O31.fasta | wc -l > O31.txt
+grep '>' siRNA-P31.fasta | wc -l > P31.txt
+grep '>' siRNA-Q31.fasta | wc -l > Q31.txt
+
+paste A31.txt B31.txt C31.txt D31.txt E31.txt F31.txt G31.txt H31.txt I31.txt J31.txt \
+K31.txt L31.txt M31.txt N31.txt O31.txt P31.txt Q31.txt > all31sizes.txt
+rm siRNA* && rm *31.txt
+
+### 32 length RNAs
+
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 15 --maxtarget 15 --overlap 15 --output siRNA-A32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 16 --maxtarget 16 --overlap 16 --output siRNA-B32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 17 --maxtarget 17 --overlap 17 --output siRNA-C32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 18 --maxtarget 18 --overlap 18 --output siRNA-D32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 19 --maxtarget 19 --overlap 19 --output siRNA-E32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 20 --maxtarget 20 --overlap 20 --output siRNA-F32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 21 --maxtarget 21 --overlap 21 --output siRNA-G32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 22 --maxtarget 22 --overlap 22 --output siRNA-H32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 23 --maxtarget 23 --overlap 23 --output siRNA-I32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 24 --maxtarget 24 --overlap 24 --output siRNA-J32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 25 --maxtarget 25 --overlap 25 --output siRNA-K32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 26 --maxtarget 26 --overlap 26 --output siRNA-L32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 27 --maxtarget 27 --overlap 27 --output siRNA-M32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 28 --maxtarget 28 --overlap 28 --output siRNA-N32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 29 --maxtarget 29 --overlap 29 --output siRNA-O32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 30 --maxtarget 30 --overlap 30 --output siRNA-P32.fasta
+python overlapping_reads.py --input "$i" \
+--minquery 32 --maxquery 32 --mintarget 32 --maxtarget 32 --overlap 30 --output siRNA-Q32.fasta
+
+grep '>' siRNA-A32.fasta | wc -l > A32.txt
+grep '>' siRNA-B32.fasta | wc -l > B32.txt
+grep '>' siRNA-C32.fasta | wc -l > C32.txt
+grep '>' siRNA-D32.fasta | wc -l > D32.txt
+grep '>' siRNA-E32.fasta | wc -l > E32.txt
+grep '>' siRNA-F32.fasta | wc -l > F32.txt
+grep '>' siRNA-G32.fasta | wc -l > G32.txt
+grep '>' siRNA-H32.fasta | wc -l > H32.txt
+grep '>' siRNA-I32.fasta | wc -l > I32.txt
+grep '>' siRNA-J32.fasta | wc -l > J32.txt
+grep '>' siRNA-K32.fasta | wc -l > K32.txt
+grep '>' siRNA-L32.fasta | wc -l > L32.txt
+grep '>' siRNA-M32.fasta | wc -l > M32.txt
+grep '>' siRNA-N32.fasta | wc -l > N32.txt
+grep '>' siRNA-O32.fasta | wc -l > O32.txt
+grep '>' siRNA-P32.fasta | wc -l > P32.txt
+grep '>' siRNA-Q32.fasta | wc -l > Q32.txt
+
+paste A32.txt B32.txt C32.txt D32.txt E32.txt F32.txt G32.txt H32.txt I32.txt J32.txt \
+K32.txt L32.txt M32.txt N32.txt O32.txt P32.txt Q32.txt > all32sizes.txt
+rm siRNA* && rm *32.txt
+
+
+## Combine all data and plot
+
+cat all15sizes.txt all16sizes.txt all17sizes.txt all18sizes.txt all19sizes.txt all20sizes.txt \
+all21sizes.txt all22sizes.txt all23sizes.txt all24sizes.txt all25sizes.txt all26sizes.txt \
+all27sizes.txt all28sizes.txt all29sizes.txt all30sizes.txt all31sizes.txt all32sizes.txt \
+> ./heatmaps/"$i".txt && rm *sizes.txt
+done
+
+
+conda deactivate
+
+cp *.R *bam *bai ./heatmaps/ 
+cd ./heatmaps
+cp -r /path/to/resource ./
+
+
+
+############
+mdata.csv
+############
+SampleName,Type,Group
+My title,ggg,lll
+
+
+############
+NoData.csv
+############
+none,nill
+1,0
+
+
+
+###############
+add bam headers
+################
+ls *bam > list
+while IFS= read -r line; do
+samtools view -H $line > header.sam  # extract header only
+word=$(samtools view -H $line | grep "SN:" | awk '{print $2}' | sed 's/:/\t/g' | awk '{print $2}')
+replacement=$(echo "$line" | sed 's/\_/\t/g' | sed 's/\./\t/g' | awk '{print $4}')
+sed -i "s/SN:$word/SN:$replacement/g" header.sam
+samtools reheader header.sam $line > temp.bam
+mv temp.bam $line
+samtools index $line
+done < list
+
+
+
+eval "$(conda shell.bash hook)"
+conda activate ggcoverage
+module load samtools
+
+rm -f *.png siRNAs.txt xyz.R x.csv v.csv mdatax.csv
+cp ./NoData/*.csv ./
+ls *.bam.txt > list
+while IFS= read -r line; do
+name=$(echo "${line%.bam.txt}")
+file=$(echo "${line%.txt}")
+reference=$(echo "$line" | sed 's/\_/\t/'g | sed 's/\./\t/g' | awk '{print $4}')
+length=$(seqkit stats ${reference}.fasta | sed -n '2p' | awk '{print $NF}')
+cp $line ./siRNAs.txt
+sed "s/My title/${name}/g" heatmaps_plus.R > xyz.R
+sed -i "s/bamfile/${file}/g" xyz.R
+sed -i "s/endx/${length}/g" xyz.R
+sed -i "s/chromosome/${reference}/g" xyz.R
+sed "s/My title/${name}/g" mdata.csv > mdatax.csv
+####makingsizedist_allreads
+zcat ../../${file%_against*.bam}.fastq.gz | awk '{if(NR%4==2) print length($1)}' |sort | uniq -c | sed 's/^ *//g' > v.csv
+sed -i 's/ /,/g' v.csv
+sed -i '1 i\Counts,Read_Length' v.csv
+####makingsizedist_mapped
+samtools fastq ../$file | awk '{if(NR%4==2) print length($1)}' |sort | uniq -c | sed 's/^ *//g' > x.csv
+sed -i 's/ /,/g' x.csv
+sed -i '1 i\Counts,Read_Length' x.csv
+chmod 700 *
+./xyz.R
+mv siRNA.png ./${name}_siRNA.png
+rm siRNAs.txt xyz.R x.csv v.csv mdatax.csv
+echo "Completed $name"
+done < list
